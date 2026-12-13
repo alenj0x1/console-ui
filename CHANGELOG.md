@@ -15,8 +15,7 @@ Changes waiting for the next version sit under **Unreleased** at the top (this s
 
 ### Fixed
 
-- When the controller is plugged in again while an administrator window is in front, a notice says why the pointer doesn't move there, instead of nothing showing. Connection and disconnection notices also show while such a window is in front.
-
+- When the controller is plugged in again while an administrator window is in front, a notice says why the pointer doesn't move there, instead of nothing showing. The disconnection notice also shows while such a window is in front.
 - On the home screen, a row of button hints too long for its line (Media in Spanish) wraps a whole hint onto a second line instead of being cut at the edge.
 
 ## [0.1.0] - 2026-11-02
