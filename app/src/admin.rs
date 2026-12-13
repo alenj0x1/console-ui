@@ -1,11 +1,15 @@
 //! Admin windows: Windows blocks a normal app from sending input to a window
 //! that runs as administrator (UIPI), so the cursor stops over it. We do not
-//! raise our own rights to get around that; instead we tell the user and let
-//! B hand the focus back to a normal window.
+//! raise our own rights to get around that; instead we tell the user for a
+//! moment and let B hand the focus back to a normal window. When the person
+//! starts Console UI as administrator, Windows lets it drive those windows
+//! too, so nothing is blocked and nothing is said.
 
 use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, HWND};
 use windows_sys::Win32::Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation};
-use windows_sys::Win32::System::Threading::{OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION};
+use std::sync::OnceLock;
+
+use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     FindWindowW, GW_HWNDNEXT, GWL_EXSTYLE, GetForegroundWindow, GetWindow, GetWindowLongPtrW, GetWindowTextLengthW,
     GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible, SetForegroundWindow, WS_EX_TOOLWINDOW,
@@ -33,11 +37,24 @@ fn is_elevated(pid: u32) -> bool {
         if process.is_null() {
             return false; // system or protected process: not an app window we could drive anyway
         }
-        let mut token: HANDLE = std::ptr::null_mut();
-        let opened = OpenProcessToken(process, TOKEN_QUERY, &mut token) != 0;
+        let elevated = token_elevated(process).unwrap_or(true);
         CloseHandle(process);
-        if !opened {
-            return true;
+        elevated
+    }
+}
+
+/// Whether this process runs as administrator (asked once: it can't change).
+pub fn self_elevated() -> bool {
+    static SELF: OnceLock<bool> = OnceLock::new();
+    *SELF.get_or_init(|| unsafe { token_elevated(GetCurrentProcess()) }.unwrap_or(false))
+}
+
+/// The process's token says it is elevated; None when the token can't be read.
+unsafe fn token_elevated(process: HANDLE) -> Option<bool> {
+    unsafe {
+        let mut token: HANDLE = std::ptr::null_mut();
+        if OpenProcessToken(process, TOKEN_QUERY, &mut token) == 0 {
+            return None;
         }
         let mut elevation = TOKEN_ELEVATION { TokenIsElevated: 0 };
         let mut len = 0;
@@ -49,7 +66,7 @@ fn is_elevated(pid: u32) -> bool {
             &mut len,
         );
         CloseHandle(token);
-        ok != 0 && elevation.TokenIsElevated != 0
+        (ok != 0).then_some(elevation.TokenIsElevated != 0)
     }
 }
 
@@ -65,8 +82,12 @@ fn title(hwnd: HWND) -> String {
     }
 }
 
-/// The foreground window, if it belongs to an elevated process.
+/// The foreground window, if it belongs to an elevated process that Windows
+/// keeps us from driving (never when we run as administrator ourselves).
 pub fn elevated_foreground() -> Option<Foreground> {
+    if self_elevated() {
+        return None;
+    }
     let hwnd = unsafe { GetForegroundWindow() };
     if hwnd.is_null() || !is_elevated(pid_of(hwnd)) {
         return None;

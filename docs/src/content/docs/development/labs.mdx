@@ -104,6 +104,12 @@ The slowest suggestion took 2.6 ms (Spanish) and 10.8 ms (Spanish + English).
 
 Hiding alone didn't stop the Start menu at first: a Windows component had opened the controller at sign-in, before it was hidden, and HidHide only blocks new opens. Unplugging and plugging the controller back in fixed it, once per sign-in. Restarting the device automatically would need administrator rights.
 
+### Run 3: plugging the controller in again
+
+`cargo run -p padcore --example xinput_watch` reads XInput the way the app does and prints each connection change. With the controller hidden and the watcher allowed, unplugging and plugging the controller back in showed up as disconnected and connected again within the app's one-second scan, on the same port and on another one, and also with the app started without a controller. Hiding doesn't get in the way of plugging in again.
+
+What looked like a missed reconnection was an administrator window in front: `cargo run -p padcore --example uipi_probe` moves the pointer as the app does, and with an elevated window in front most moves from a normal process are dropped, while an elevated process moves it every time. The app now says so when the controller comes back over such a window, and drives it when it runs as administrator.
+
 <Aside>
 The HidHide installer used in the lab (`labs/hidhide-lab/installer/`) is not committed; its size, SHA-256 and signer are in the lab notes, and the same values are pinned in `app/nsis/hidhide.ps1`.
 </Aside>
