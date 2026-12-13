@@ -60,6 +60,9 @@ const BATTERY_CHECK_EVERY: Duration = Duration::from_secs(30);
 /// A controller found this soon after start was already there: no notice.
 const QUIET_START: Duration = Duration::from_secs(5);
 const PAD_NOTICE_FOR: Duration = Duration::from_secs(4);
+/// The admin-window notice shows for a moment, not for as long as that
+/// window is in front (B still hands the focus back after it hides).
+const ADMIN_NOTICE_FOR: Duration = Duration::from_secs(5);
 
 enum EngineCmd {
     SetMode(Mode),
@@ -262,8 +265,9 @@ fn engine_loop(app: AppHandle, rx: Receiver<EngineCmd>, lab: bool, open_home: bo
             }
         })
         .expect("spawn jump thread");
-    // Admin window in front: its handle (as a number), shown in the notice.
+    // Admin window in front: its handle (as a number) and title, shown in the notice.
     let mut blocked_by: Option<isize> = None;
+    let mut blocked_title = String::new();
     let mut last_admin_check = std::time::Instant::now();
     // The game that has the controller (game mode): when it closes, the
     // cursor comes back.
@@ -300,9 +304,11 @@ fn engine_loop(app: AppHandle, rx: Receiver<EngineCmd>, lab: bool, open_home: bo
                 if let Some(f) = &now {
                     let left = padcore::inject::button_is_down(padcore::inject::MouseButton::Left);
                     app.state::<events::Events>().log(&format!("ventana de administrador al frente (izquierdo presionado: {left})"));
-                    let _ = app.emit_to(overlay::NOTICE, "notice", serde_json::json!({ "kind": "admin", "name": f.title }));
+                    blocked_title = f.title.clone();
+                    overlay::flash_notice(&app, "admin", &blocked_title, ADMIN_NOTICE_FOR);
+                } else {
+                    overlay::hide_notice(&app, "admin");
                 }
-                overlay::set_notice_visible(&app, now.is_some());
             }
             if !lab {
                 follow_games(&app, &mut engine, &mut playing);
@@ -358,15 +364,19 @@ fn engine_loop(app: AppHandle, rx: Receiver<EngineCmd>, lab: bool, open_home: bo
                     };
                     let _ = app.emit_to(target, "pad", u);
                 }
-                Event::Connected(_) => {
+                Event::Connected(slot) => {
                     let _ = app.emit("pad-connected", true);
                     // Already low when it connects: say so too (not in the lab).
                     let battery = update_battery(&app, &engine, !lab);
                     last_battery_check = std::time::Instant::now();
                     if !lab {
+                        app.state::<events::Events>().log(&format!("control conectado (ranura {slot})"));
                         app.state::<Cloak>().sync(true);
-                        // The admin notice stays while that window is in front.
-                        if started.elapsed() > QUIET_START && blocked_by.is_none() {
+                        if blocked_by.is_some() {
+                            // It is back, but Windows won't let it move the
+                            // cursor over that window: say why, and that B helps.
+                            overlay::flash_notice(&app, "admin", &blocked_title, ADMIN_NOTICE_FOR);
+                        } else if started.elapsed() > QUIET_START {
                             overlay::flash_notice(&app, "connected", battery_words(battery), PAD_NOTICE_FOR);
                         }
                     }
@@ -377,9 +387,7 @@ fn engine_loop(app: AppHandle, rx: Receiver<EngineCmd>, lab: bool, open_home: bo
                     let _ = app.emit("battery", None::<padcore::xinput::Battery>);
                     if !lab {
                         app.state::<events::Events>().log("control desconectado");
-                        if blocked_by.is_none() {
-                            overlay::flash_notice(&app, "disconnected", "", PAD_NOTICE_FOR);
-                        }
+                        overlay::flash_notice(&app, "disconnected", "", PAD_NOTICE_FOR);
                     }
                 }
             }
@@ -728,7 +736,7 @@ fn main() {
             let worker = app.handle().clone();
             std::thread::spawn(move || cloak_worker(worker, cloak_rx));
             app.state::<events::Events>().open(app.path().app_data_dir()?);
-            app.state::<events::Events>().log(&format!("inicio {}", env!("CARGO_PKG_VERSION")));
+            app.state::<events::Events>().log(&format!("inicio {}{}", env!("CARGO_PKG_VERSION"), if admin::self_elevated() { " (administrador)" } else { "" }));
             {
                 let h = handle.clone();
                 std::thread::Builder::new().name("store".into()).spawn(move || loop {

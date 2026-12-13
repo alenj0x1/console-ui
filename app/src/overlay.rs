@@ -94,10 +94,21 @@ pub fn set_notice_visible(app: &AppHandle, visible: bool) {
 
 /// Counts notice changes, so a timed notice only hides itself.
 static NOTICE_TURN: AtomicU64 = AtomicU64::new(0);
+/// The kind of the notice shown last.
+static NOTICE_KIND: std::sync::Mutex<&str> = std::sync::Mutex::new("");
+
+/// Hides the notice now if it is still one of `kind` (another notice that
+/// took its place stays).
+pub fn hide_notice(app: &AppHandle, kind: &str) {
+    if *NOTICE_KIND.lock().unwrap() == kind {
+        set_notice_visible(app, false);
+    }
+}
 
 /// Shows a notice of `kind` for a while, then hides it (unless another
 /// notice took its place meanwhile).
 pub fn flash_notice(app: &AppHandle, kind: &'static str, name: &str, how_long: Duration) {
+    *NOTICE_KIND.lock().unwrap() = kind;
     let _ = app.emit_to(NOTICE, "notice", serde_json::json!({ "kind": kind, "name": name }));
     set_notice_visible(app, true);
     let turn = NOTICE_TURN.load(Ordering::Relaxed);
