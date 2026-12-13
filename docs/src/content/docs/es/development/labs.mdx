@@ -104,6 +104,12 @@ La sugerencia más lenta tardó 2,6 ms (español) y 10,8 ms (español + inglés)
 
 Ocultarlo no detuvo al menú Inicio al principio: un componente de Windows había abierto el control al iniciar sesión, antes de que se ocultara, y HidHide solo bloquea las aperturas nuevas. Desconectar y volver a conectar el control lo arregló, una vez por inicio de sesión. Reiniciar el dispositivo automáticamente necesitaría permisos de administrador.
 
+### Corrida 3: volver a conectar el control
+
+`cargo run -p padcore --example xinput_watch` lee XInput como la app y muestra cada cambio de conexión. Con el control oculto y el vigilante permitido, desconectar y volver a conectar el control se vio como desconectado y conectado de nuevo dentro del escaneo de un segundo de la app, en el mismo puerto y en otro, y también con la app iniciada sin control. Ocultarlo no estorba al volver a conectarlo.
+
+Lo que parecía una reconexión perdida era una ventana de administrador al frente: `cargo run -p padcore --example uipi_probe` mueve el puntero como la app, y con una ventana elevada al frente Windows descarta la mayoría de los movimientos de un proceso normal, mientras que uno elevado lo mueve siempre. Ahora la app lo dice cuando el control vuelve sobre una ventana así, y la maneja cuando corre como administrador.
+
 <Aside>
 El instalador de HidHide usado en el laboratorio (`labs/hidhide-lab/installer/`) no está en el repositorio; su tamaño, SHA-256 y firmante están en las notas del laboratorio, y los mismos valores están fijados en `app/nsis/hidhide.ps1`.
 </Aside>
