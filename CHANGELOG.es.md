@@ -15,8 +15,7 @@ Los cambios que esperan la próxima versión van en **Sin publicar**, arriba (es
 
 ### Corregido
 
-- Al volver a conectar el control con una ventana de administrador al frente, un aviso explica por qué el puntero no se mueve ahí, en vez de no aparecer nada. Los avisos de conexión y desconexión también se ven con una ventana así al frente.
-
+- Al volver a conectar el control con una ventana de administrador al frente, un aviso explica por qué el puntero no se mueve ahí, en vez de no aparecer nada. El aviso de desconexión también se ve con una ventana así al frente.
 - En Inicio, una fila de indicaciones de botones que no cabe en su línea (Multimedia en español) pasa una indicación completa a una segunda línea en vez de cortarse en el borde.
 
 ## [0.1.0] - 2026-11-02
