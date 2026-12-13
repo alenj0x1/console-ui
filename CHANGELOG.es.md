@@ -8,7 +8,14 @@ Los cambios que esperan la próxima versión van en **Sin publicar**, arriba (es
 
 ## [Sin publicar]
 
+### Cambiado
+
+- Iniciado como administrador, Console UI también maneja con el control las ventanas de administrador, y no muestra aviso sobre ellas.
+- El aviso de una ventana de administrador al frente se ve unos segundos en vez de quedarse mientras esa ventana está ahí; <kbd>B</kbd> sigue devolviendo el foco.
+
 ### Corregido
+
+- Al volver a conectar el control con una ventana de administrador al frente, un aviso explica por qué el puntero no se mueve ahí, en vez de no aparecer nada. Los avisos de conexión y desconexión también se ven con una ventana así al frente.
 
 - En Inicio, una fila de indicaciones de botones que no cabe en su línea (Multimedia en español) pasa una indicación completa a una segunda línea en vez de cortarse en el borde.
 
