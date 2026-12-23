@@ -16,6 +16,7 @@ mod library;
 mod media;
 mod overlay;
 mod sources;
+mod startup;
 mod store;
 mod guide;
 mod prefs;
@@ -159,7 +160,9 @@ fn cloak_worker(app: AppHandle, rx: Receiver<bool>) {
         if register {
             g.register();
         }
-        g.set_hidden(app.state::<AppState>().mode.load(Ordering::Relaxed) != mode_code(Mode::Off));
+        if !g.set_hidden(app.state::<AppState>().mode.load(Ordering::Relaxed) != mode_code(Mode::Off)) {
+            app.state::<events::Events>().log("HidHide: no se pudo ocultar o mostrar el control");
+        }
     }
 }
 
@@ -635,6 +638,12 @@ fn main() {
         guard::watchdog(pid);
         return;
     }
+    // Windows runs this once at sign-in when the last session ended with the
+    // controller hidden.
+    if args.iter().any(|a| a == guard::SHOW_ARG) {
+        guard::show_at_sign_in();
+        return;
+    }
     let lab = std::env::args().any(|a| a == "--lab");
     let open_home = !lab && !std::env::args().any(|a| a == "--background");
     // Which comparison the lab runs: "layouts" (default) or "suggest".
@@ -731,6 +740,9 @@ fn main() {
             let handle = app.handle().clone();
             app.manage(Store::load(app.path().app_data_dir()?));
             i18n::set(i18n::chosen(&app.state::<Store>().settings.lock().unwrap()));
+            if !lab {
+                guard::Guard::claim();
+            }
             let (cloak_tx, cloak_rx) = mpsc::channel();
             app.manage(Cloak(Mutex::new(cloak_tx)));
             let worker = app.handle().clone();
@@ -837,8 +849,9 @@ fn main() {
             }
             // Screens and sound back as they were.
             tv::turn_off(app);
-            // Never leave the controller hidden from games after we are gone.
-            if let Some(g) = app.try_state::<guard::Guard>() {
+            // Never leave the controller hidden from games after we are gone
+            // (the lab never hides it, and Console UI may be running too).
+            if let Some(g) = app.try_state::<guard::Guard>().filter(|_| !state.lab) {
                 g.set_hidden(false);
             }
         }

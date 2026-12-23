@@ -10,6 +10,8 @@
 ;   shows it again when it exits. Updates and uninstalls close it by force,
 ;   so they show the controller again here (only when Console UI is one of
 ;   HidHide's allowed apps) and the uninstaller removes it from that list.
+;   The RunOnce entry that shows it at the next sign-in (app/src/guard.rs)
+;   goes with it.
 ;
 ; This file is included before the template declares its pages and
 ; variables: functions here use only their own variables; the hook macros
@@ -20,6 +22,8 @@
 
 !define HIDHIDE_CLI "$PROGRAMFILES64\Nefarius Software Solutions\HidHide\x64\HidHideCLI.exe"
 !define LANGID_SPANISH 1034
+!define RUN_ONCE_KEY "Software\Microsoft\Windows\CurrentVersion\RunOnce"
+!define SHOW_ENTRY "Console UI controller"
 
 ${UnStrLoc}
 
@@ -134,6 +138,22 @@ FunctionEnd
   ${EndIf}
 !macroend
 
+; Shows the controller to every app; sets $R1 to "0" when it worked. HidHide
+; serves one program at a time, so a call can fail and work a moment later.
+!macro HidHideShow
+  StrCpy $R2 0
+  ${Do}
+    nsExec::Exec '"${HIDHIDE_CLI}" --cloak-off'
+    Pop $R1
+    IntOp $R2 $R2 + 1
+    ${If} $R1 == "0"
+    ${OrIf} $R2 >= 20
+      ${ExitDo}
+    ${EndIf}
+    Sleep 250
+  ${Loop}
+!macroend
+
 !macro NSIS_HOOK_POSTINSTALL
   Push $R0
   Push $R1
@@ -143,8 +163,10 @@ FunctionEnd
   !insertmacro HidHideAppList
   ${StrLoc} $R2 $R0 '"$INSTDIR\${MAINBINARYNAME}.exe"' ">"
   ${If} $R2 != ""
-    nsExec::Exec '"${HIDHIDE_CLI}" --cloak-off'
-    Pop $R1
+    !insertmacro HidHideShow
+    ${If} $R1 == "0"
+      DeleteRegValue HKCU "${RUN_ONCE_KEY}" "${SHOW_ENTRY}"
+    ${EndIf}
   ${EndIf}
 
   ; Optional HidHide: the welcome page's check box, or /HIDHIDE when silent.
@@ -177,12 +199,15 @@ FunctionEnd
   ${UnStrLoc} $R2 $R0 '"$INSTDIR\${MAINBINARYNAME}.exe"' ">"
   ${If} $R2 != ""
     ; The app was closed by force: show the controller again.
-    nsExec::Exec '"${HIDHIDE_CLI}" --cloak-off'
-    Pop $R1
+    !insertmacro HidHideShow
     ${If} $UpdateMode <> 1
       nsExec::Exec '"${HIDHIDE_CLI}" --app-unreg "$INSTDIR\${MAINBINARYNAME}.exe"'
       Pop $R1
     ${EndIf}
+  ${EndIf}
+  ; An update leaves it to the new version, which runs it if still needed.
+  ${If} $UpdateMode <> 1
+    DeleteRegValue HKCU "${RUN_ONCE_KEY}" "${SHOW_ENTRY}"
   ${EndIf}
 
   Pop $R2

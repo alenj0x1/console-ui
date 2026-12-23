@@ -6,20 +6,50 @@
 //! see the controller and hides it from everyone else in cursor, keyboard and
 //! home modes; game mode shows it again. Without HidHide this does nothing.
 //!
-//! Uses HidHide's CLI, which needs no elevation (~20 ms per call). A tiny
-//! watchdog process (`--guard <pid>`) shows the controller again if the app
-//! dies without cleaning up, so games are never left without it.
+//! Uses HidHide's CLI, which needs no elevation (~20 ms per call). HidHide
+//! keeps the controller hidden after a restart, so two things show it again
+//! when the app can't:
+//! - a tiny watchdog process (`--guard <pid>`), if the app dies;
+//! - a `RunOnce` entry (`--show-controller`), if the PC shuts down, signs out
+//!   or loses power, when no process can be started. It is written before
+//!   hiding and removed after showing.
 
 use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::Mutex;
+use std::time::Duration;
 
 use serde::Deserialize;
+use windows_sys::Win32::Foundation::{CloseHandle, ERROR_FILE_NOT_FOUND, GetLastError, HANDLE};
+use windows_sys::Win32::System::Threading::{
+    CreateMutexW, INFINITE, OpenMutexW, OpenProcess, PROCESS_SYNCHRONIZE, ReleaseMutex, SYNCHRONIZATION_SYNCHRONIZE, WaitForSingleObject,
+};
+use windows_sys::core::{PCWSTR, w};
+
+use crate::startup;
 
 const CLI: &str = r"C:\Program Files\Nefarius Software Solutions\HidHide\x64\HidHideCLI.exe";
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const DETACHED_PROCESS: u32 = 0x0000_0008;
+
+/// The argument of the sign-in entry, and the entry's name.
+pub const SHOW_ARG: &str = "--show-controller";
+const SHOW_ENTRY: &str = "Console UI controller";
+/// Held by the Console UI that drives the controller, until it ends.
+const OWNER: PCWSTR = w!("dev.alenj0x1.consoleui-controller");
+/// Held while deciding and changing what HidHide does.
+const TURN: PCWSTR = w!("dev.alenj0x1.consoleui-controller-turn");
+const TURN_WAIT_MS: u32 = 5_000;
+
+/// HidHide serves one program at a time (its own settings app included):
+/// a call can fail and work a moment later.
+const RETRY: Duration = Duration::from_millis(250);
+const APP_TRIES: u32 = 4;
+/// Nobody else will show it: keep trying for half a minute.
+const RELEASE_TRIES: u32 = 120;
+/// Windows may still be going through its sign-in entries.
+const SIGN_IN_SETTLE: Duration = Duration::from_secs(10);
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -63,6 +93,7 @@ impl Guard {
             return;
         }
         let Ok(exe) = std::env::current_exe() else { return };
+        let _turn = ThisPc.turn();
         let Some(json) = run(&["--dev-gaming"]) else { return };
         let groups: Vec<Group> = serde_json::from_str(&json).unwrap_or_default();
         let mut args: Vec<String> = vec!["--app-reg".into(), exe.display().to_string()];
@@ -82,16 +113,165 @@ impl Guard {
         *self.hidden.lock().unwrap() = None;
     }
 
-    pub fn set_hidden(&self, hidden: bool) {
+    /// Tells the sign-in entry and the watchdogs that this process drives the
+    /// controller from now on.
+    pub fn claim() {
+        // Never closed: Windows does it when the process ends, however it ends.
+        unsafe { CreateMutexW(std::ptr::null(), 0, OWNER) };
+    }
+
+    /// False when it should have changed and could not.
+    pub fn set_hidden(&self, hidden: bool) -> bool {
         if !Self::available() {
-            return;
+            return true;
         }
         let mut last = self.hidden.lock().unwrap();
         if *last == Some(hidden) {
+            return true;
+        }
+        let done = set_cloak(&ThisPc, hidden);
+        if done {
+            *last = Some(hidden);
+        }
+        done
+    }
+}
+
+/// What hiding and showing the controller needs from the PC.
+trait Pc {
+    fn installed(&self) -> bool;
+    /// A Console UI drives the controller now.
+    fn owned(&self) -> bool;
+    fn turn(&self) -> Option<Turn>;
+    fn cloak(&self, on: bool) -> bool;
+    /// Leaves the sign-in entry written.
+    fn arm(&self) -> bool;
+    fn disarm(&self);
+    fn wait(&self, time: Duration);
+}
+
+/// Hides or shows the controller for the running app.
+fn set_cloak(pc: &impl Pc, hidden: bool) -> bool {
+    for attempt in 0..APP_TRIES {
+        if attempt > 0 {
+            pc.wait(RETRY);
+        }
+        let _turn = pc.turn();
+        // Without the entry, a power cut would leave the controller hidden.
+        if hidden && !pc.arm() {
+            return false;
+        }
+        if pc.cloak(hidden) {
+            if !hidden {
+                pc.disarm();
+            }
+            return true;
+        }
+    }
+    false
+}
+
+/// Shows the controller when no Console UI is left to do it.
+fn release(pc: &impl Pc) {
+    if pc.owned() {
+        pc.wait(SIGN_IN_SETTLE);
+    }
+    for attempt in 0..RELEASE_TRIES {
+        if attempt > 0 {
+            pc.wait(RETRY);
+        }
+        let _turn = pc.turn();
+        if !pc.installed() {
+            pc.disarm();
             return;
         }
-        if run(&[if hidden { "--cloak-on" } else { "--cloak-off" }]).is_some() {
-            *last = Some(hidden);
+        if pc.owned() {
+            // Windows deleted the entry to run us; the app still counts on it.
+            pc.arm();
+            return;
+        }
+        if pc.cloak(false) {
+            pc.disarm();
+            return;
+        }
+    }
+    // Still hidden: try again at the next sign-in.
+    pc.arm();
+}
+
+struct ThisPc;
+
+impl Pc for ThisPc {
+    fn installed(&self) -> bool {
+        Guard::available()
+    }
+
+    fn owned(&self) -> bool {
+        mutex_exists(OWNER)
+    }
+
+    fn turn(&self) -> Option<Turn> {
+        Turn::take(TURN)
+    }
+
+    fn cloak(&self, on: bool) -> bool {
+        run(&[if on { "--cloak-on" } else { "--cloak-off" }]).is_some()
+    }
+
+    fn arm(&self) -> bool {
+        startup::command(SHOW_ARG).is_some_and(|c| {
+            startup::read(startup::RUN_ONCE, SHOW_ENTRY).as_ref() == Some(&c) || startup::write(startup::RUN_ONCE, SHOW_ENTRY, &c)
+        })
+    }
+
+    fn disarm(&self) {
+        startup::remove(startup::RUN_ONCE, SHOW_ENTRY);
+    }
+
+    fn wait(&self, time: Duration) {
+        std::thread::sleep(time);
+    }
+}
+
+fn mutex_exists(name: PCWSTR) -> bool {
+    unsafe {
+        let h = OpenMutexW(SYNCHRONIZATION_SYNCHRONIZE, 0, name);
+        if h.is_null() {
+            // Any other error (one started as administrator) means it is there.
+            return GetLastError() != ERROR_FILE_NOT_FOUND;
+        }
+        CloseHandle(h);
+        true
+    }
+}
+
+/// One process at a time; given back on drop, or by Windows if it dies.
+struct Turn(HANDLE);
+
+impl Turn {
+    /// None when it can't be had: better to go on than to leave the
+    /// controller as it is.
+    fn take(name: PCWSTR) -> Option<Self> {
+        use windows_sys::Win32::Foundation::{WAIT_ABANDONED, WAIT_OBJECT_0};
+        unsafe {
+            let h = CreateMutexW(std::ptr::null(), 0, name);
+            if h.is_null() {
+                return None;
+            }
+            if matches!(WaitForSingleObject(h, TURN_WAIT_MS), WAIT_OBJECT_0 | WAIT_ABANDONED) {
+                return Some(Self(h));
+            }
+            CloseHandle(h);
+            None
+        }
+    }
+}
+
+impl Drop for Turn {
+    fn drop(&mut self) {
+        unsafe {
+            ReleaseMutex(self.0);
+            CloseHandle(self.0);
         }
     }
 }
@@ -111,8 +291,6 @@ pub fn spawn_watchdog() {
 
 /// Watchdog entry: waits for `pid` to end, then shows the controller.
 pub fn watchdog(pid: u32) {
-    use windows_sys::Win32::Foundation::CloseHandle;
-    use windows_sys::Win32::System::Threading::{INFINITE, OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject};
     unsafe {
         let h = OpenProcess(PROCESS_SYNCHRONIZE, 0, pid);
         if h.is_null() {
@@ -121,5 +299,210 @@ pub fn watchdog(pid: u32) {
         WaitForSingleObject(h, INFINITE);
         CloseHandle(h);
     }
-    run(&["--cloak-off"]);
+    release(&ThisPc);
+}
+
+/// Sign-in entry: shows the controller if the last session ended without
+/// doing it and no Console UI is running.
+pub fn show_at_sign_in() {
+    release(&ThisPc);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::{Cell, RefCell};
+
+    /// A PC that remembers what HidHide and the registry would.
+    struct FakePc {
+        installed: bool,
+        owned: Cell<bool>,
+        /// A Console UI starts or ends during the first wait.
+        owned_after_wait: Option<bool>,
+        hidden: Cell<bool>,
+        entry: Cell<bool>,
+        registry_works: bool,
+        /// HidHide calls that fail before one works.
+        busy: Cell<u32>,
+        waited: Cell<Duration>,
+        /// (hidden, entry) after every change: what a power cut would leave.
+        states: RefCell<Vec<(bool, bool)>>,
+    }
+
+    impl FakePc {
+        fn new(hidden: bool, entry: bool) -> Self {
+            Self {
+                installed: true,
+                owned: Cell::new(false),
+                owned_after_wait: None,
+                hidden: Cell::new(hidden),
+                entry: Cell::new(entry),
+                registry_works: true,
+                busy: Cell::new(0),
+                waited: Cell::new(Duration::ZERO),
+                states: RefCell::default(),
+            }
+        }
+
+        fn note(&self) {
+            self.states.borrow_mut().push((self.hidden.get(), self.entry.get()));
+        }
+
+        fn now(&self) -> (bool, bool) {
+            (self.hidden.get(), self.entry.get())
+        }
+
+        fn always_recoverable(&self) -> bool {
+            self.states.borrow().iter().all(|&(hidden, entry)| !hidden || entry)
+        }
+    }
+
+    impl Pc for FakePc {
+        fn installed(&self) -> bool {
+            self.installed
+        }
+        fn owned(&self) -> bool {
+            self.owned.get()
+        }
+        fn turn(&self) -> Option<Turn> {
+            None
+        }
+        fn cloak(&self, on: bool) -> bool {
+            if self.busy.get() > 0 {
+                self.busy.set(self.busy.get() - 1);
+                return false;
+            }
+            self.hidden.set(on);
+            self.note();
+            true
+        }
+        fn arm(&self) -> bool {
+            self.entry.set(self.entry.get() || self.registry_works);
+            self.note();
+            self.entry.get()
+        }
+        fn disarm(&self) {
+            self.entry.set(false);
+            self.note();
+        }
+        fn wait(&self, time: Duration) {
+            self.waited.set(self.waited.get() + time);
+            if let Some(owned) = self.owned_after_wait {
+                self.owned.set(owned);
+            }
+        }
+    }
+
+    const HIDDEN_WITH_ENTRY: (bool, bool) = (true, true);
+    const SHOWN: (bool, bool) = (false, false);
+
+    #[test]
+    fn a_power_cut_at_any_step_leaves_the_entry_if_hidden() {
+        let pc = FakePc::new(false, false);
+        assert!(set_cloak(&pc, true));
+        assert_eq!(pc.now(), HIDDEN_WITH_ENTRY);
+        assert!(set_cloak(&pc, false));
+        assert_eq!(pc.now(), SHOWN);
+        assert!(pc.always_recoverable(), "{:?}", pc.states.borrow());
+    }
+
+    #[test]
+    fn never_hides_without_the_entry() {
+        let pc = FakePc { registry_works: false, ..FakePc::new(false, false) };
+        assert!(!set_cloak(&pc, true));
+        assert_eq!(pc.now(), SHOWN);
+    }
+
+    #[test]
+    fn a_failed_show_keeps_the_entry() {
+        let pc = FakePc::new(true, true);
+        pc.busy.set(u32::MAX);
+        assert!(!set_cloak(&pc, false));
+        assert_eq!(pc.now(), HIDDEN_WITH_ENTRY);
+    }
+
+    #[test]
+    fn a_busy_hidhide_is_tried_again() {
+        let pc = FakePc::new(false, false);
+        pc.busy.set(APP_TRIES - 1);
+        assert!(set_cloak(&pc, true));
+        assert_eq!(pc.now(), HIDDEN_WITH_ENTRY);
+    }
+
+    // At sign-in Windows has already deleted the entry: (true, false).
+
+    #[test]
+    fn sign_in_without_the_app_shows_the_controller() {
+        let pc = FakePc::new(true, false);
+        release(&pc);
+        assert_eq!(pc.now(), SHOWN);
+        assert_eq!(pc.waited.get(), Duration::ZERO);
+    }
+
+    #[test]
+    fn sign_in_with_the_app_running_only_writes_the_entry_back() {
+        let pc = FakePc::new(true, false);
+        pc.owned.set(true);
+        release(&pc);
+        assert_eq!(pc.now(), HIDDEN_WITH_ENTRY);
+        assert_eq!(pc.waited.get(), SIGN_IN_SETTLE);
+    }
+
+    #[test]
+    fn sign_in_when_the_app_starts_while_hidhide_is_busy() {
+        let pc = FakePc { owned_after_wait: Some(true), ..FakePc::new(true, false) };
+        pc.busy.set(1);
+        release(&pc);
+        assert_eq!(pc.now(), HIDDEN_WITH_ENTRY);
+    }
+
+    #[test]
+    fn an_app_that_ends_meanwhile_does_not_leave_it_hidden() {
+        let pc = FakePc { owned_after_wait: Some(false), ..FakePc::new(true, false) };
+        pc.owned.set(true);
+        release(&pc);
+        assert_eq!(pc.now(), SHOWN);
+    }
+
+    #[test]
+    fn a_hidhide_busy_for_too_long_is_left_for_the_next_sign_in() {
+        let pc = FakePc::new(true, false);
+        pc.busy.set(u32::MAX);
+        release(&pc);
+        assert_eq!(pc.now(), HIDDEN_WITH_ENTRY);
+        assert_eq!(pc.waited.get(), RETRY * (RELEASE_TRIES - 1));
+    }
+
+    #[test]
+    fn without_hidhide_nothing_stays_behind() {
+        let pc = FakePc { installed: false, ..FakePc::new(false, true) };
+        release(&pc);
+        assert_eq!(pc.now(), SHOWN);
+    }
+
+    #[test]
+    fn the_watchdog_clears_the_entry_of_a_dead_app() {
+        let pc = FakePc::new(true, true);
+        release(&pc);
+        assert_eq!(pc.now(), SHOWN);
+        assert!(pc.always_recoverable());
+    }
+
+    #[test]
+    fn a_mutex_is_seen_while_held_and_turns_are_taken_one_by_one() {
+        let name: Vec<u16> = format!("console-ui-test-{}\0", std::process::id()).encode_utf16().collect();
+        assert!(!mutex_exists(name.as_ptr()));
+        let turn = Turn::take(name.as_ptr()).expect("free");
+        assert!(mutex_exists(name.as_ptr()));
+        let other = name.clone();
+        let waiting = std::thread::spawn(move || {
+            let _turn = Turn::take(other.as_ptr()).expect("given back");
+            std::time::Instant::now()
+        });
+        std::thread::sleep(Duration::from_millis(100));
+        let given_back = std::time::Instant::now();
+        drop(turn);
+        assert!(waiting.join().unwrap() >= given_back);
+        assert!(!mutex_exists(name.as_ptr()));
+    }
 }
