@@ -9,7 +9,8 @@
 ; - The app hides the controller from other apps while it drives Windows and
 ;   shows it again when it exits. Updates and uninstalls close it by force,
 ;   so they show the controller again here (only when Console UI is one of
-;   HidHide's allowed apps) and the uninstaller removes it from that list.
+;   HidHide's allowed apps, or left its sign-in entry) and the uninstaller
+;   removes it from that list.
 ;   The RunOnce entry that shows it at the next sign-in (app/src/guard.rs)
 ;   goes with it.
 ;
@@ -29,7 +30,7 @@ ${UnStrLoc}
 
 Var HidHideBox
 Var HidHideWanted
-; 1 when this install goes over another one.
+; 1 when Console UI was installed before.
 Var HidHideUpdate
 
 ; Consumed by the template's MUI_PAGE_WELCOME, the first page it declares.
@@ -150,9 +151,14 @@ FunctionEnd
 
 !macro NSIS_HOOK_PREINSTALL
   StrCpy $HidHideUpdate 0
-  ${If} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
+  Push $R0
+  ; The template keeps this key when the old version is uninstalled first.
+  ReadRegStr $R0 SHCTX "${MANUPRODUCTKEY}" ""
+  ${If} $R0 != ""
+  ${OrIf} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
     StrCpy $HidHideUpdate 1
   ${EndIf}
+  Pop $R0
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL
@@ -168,6 +174,7 @@ FunctionEnd
       ${If} $R2 == ""
         StrCpy $HidHideUpdate 0 ; not one of its apps: nothing to show
       ${Else}
+        StrCpy $HidHideUpdate 1
         !insertmacro HidHideRun "--cloak-off"
       ${EndIf}
     ${EndIf}
