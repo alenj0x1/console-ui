@@ -196,18 +196,22 @@ FunctionEnd
   Push $R2
 
   !insertmacro HidHideAppList
+  ; An update leaves the entry to the new version, which runs it if still needed.
+  ${If} $UpdateMode <> 1
+    DeleteRegValue HKCU "${RUN_ONCE_KEY}" "${SHOW_ENTRY}"
+  ${EndIf}
   ${UnStrLoc} $R2 $R0 '"$INSTDIR\${MAINBINARYNAME}.exe"' ">"
   ${If} $R2 != ""
     ; The app was closed by force: show the controller again.
     !insertmacro HidHideShow
     ${If} $UpdateMode <> 1
+      ; HidHide never answered: its own program shows it at the next sign-in.
+      ${If} $R1 != "0"
+        WriteRegStr HKCU "${RUN_ONCE_KEY}" "${SHOW_ENTRY}" '"${HIDHIDE_CLI}" --cloak-off'
+      ${EndIf}
       nsExec::Exec '"${HIDHIDE_CLI}" --app-unreg "$INSTDIR\${MAINBINARYNAME}.exe"'
       Pop $R1
     ${EndIf}
-  ${EndIf}
-  ; An update leaves it to the new version, which runs it if still needed.
-  ${If} $UpdateMode <> 1
-    DeleteRegValue HKCU "${RUN_ONCE_KEY}" "${SHOW_ENTRY}"
   ${EndIf}
 
   Pop $R2
