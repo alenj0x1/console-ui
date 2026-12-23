@@ -12,6 +12,7 @@ description: The flags of the app and of the installer.
 | `console-ui.exe` | Starts the app and opens [Home](../../guide/home/). If the app is already running, brings up its Home instead of starting a second copy |
 | `console-ui.exe --background` | Starts the app quietly, in the tray only. If it is already running, does nothing. This is what **Start with Windows** uses |
 | `console-ui.exe --guard <pid>` | Used by the app itself: the watchdog that shows the controller to games again when the app ends (only with [HidHide](../../getting-started/hidhide/)). Not meant to be run by hand |
+| `console-ui.exe --show-controller` | Used by the app itself: Windows runs it at the next sign-in if the PC was turned off with the controller hidden. It shows the controller again, unless Console UI is running. Not meant to be run by hand |
 
 ## The installer
 

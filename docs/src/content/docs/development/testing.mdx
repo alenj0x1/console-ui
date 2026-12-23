@@ -18,8 +18,10 @@ Runs the tests of the whole workspace. They cover, among others:
 | `padcore::curve` | The deadzone is still; the boost builds smoothly, never drops while held and resets on release; the slowdown over clickable elements only applies while aiming |
 | `padcore::engine` | Swapping A/B and the sticks; remapping buttons, triggers and scroll; holding View opens the quick menu and the stick aims it; the quick menu cancels on a mode change or with the stick at rest; the tuning shapes the profile |
 | `padcore::hover` | Jumps prefer elements straight ahead |
+| `app::guard` | The controller is never hidden without the sign-in entry that shows it again, whatever step a power cut hits; what happens at sign-in with and without the app running, and with HidHide busy |
 | `app::i18n` | Every language has the same keys as Spanish, in Rust and in the pages' catalogues, with no empty text; every key the pages use exists |
 | `app::store` | DPAPI round trip; learned words persist encrypted; settings saved by earlier versions (named levels such as `"fast"`) read as numbers |
+| `app::startup` | Sign-in entries are written, read and removed (in a registry key of the test's own) and quote the path |
 | `app::songinfo` | Matching across services, reading synced lyrics, and accepting only the expected image hosts (`https://cdn-images.dzcdn.net@evil.example/…` is refused) |
 | `app::sources` | Paths stay inside their folder whatever the case or slashes; Steam's nested and escaped library files; Wallpaper Engine files stay inside their folder |
 | `app::sources::trailers` | Picking the 1080p video and the sound; only Steam ids are accepted |

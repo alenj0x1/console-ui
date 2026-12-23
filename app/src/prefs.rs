@@ -6,15 +6,10 @@
 use serde::Serialize;
 use serde_json::Value;
 use tauri::{AppHandle, Emitter, Manager};
-use windows_sys::Win32::Foundation::ERROR_SUCCESS;
-use windows_sys::Win32::System::Registry::{
-    HKEY, HKEY_CURRENT_USER, KEY_SET_VALUE, REG_SZ, RRF_RT_REG_SZ, RegCloseKey, RegDeleteValueW, RegGetValueW,
-    RegOpenKeyExW, RegSetValueExW,
-};
-
 use windows_sys::Win32::UI::Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW};
 use windows_sys::Win32::UI::WindowsAndMessaging::{SPI_GETHIGHCONTRAST, SystemParametersInfoW};
 
+use crate::startup;
 use crate::store::{Settings, Store};
 
 pub const ACCENTS: [&str; 6] = ["blue", "violet", "green", "amber", "pink", "ivory"];
@@ -395,40 +390,18 @@ fn windows_high_contrast() -> bool {
     ok != 0 && hc.dwFlags & HCF_HIGHCONTRASTON != 0
 }
 
-const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const RUN_VALUE: &str = "Console UI";
-
-fn wide(s: &str) -> Vec<u16> {
-    s.encode_utf16().chain(std::iter::once(0)).collect()
-}
 
 /// Whether Windows starts the app (quietly, in the tray) when the user signs in.
 fn starts_with_windows() -> bool {
-    let (key, value) = (wide(RUN_KEY), wide(RUN_VALUE));
-    let mut size = 0u32;
-    let r = unsafe {
-        RegGetValueW(HKEY_CURRENT_USER, key.as_ptr(), value.as_ptr(), RRF_RT_REG_SZ, std::ptr::null_mut(), std::ptr::null_mut(), &mut size)
-    };
-    r == ERROR_SUCCESS
+    startup::read(startup::RUN, RUN_VALUE).is_some()
 }
 
 fn set_start_with_windows(on: bool) -> Result<(), String> {
-    let mut key: HKEY = std::ptr::null_mut();
-    let path = wide(RUN_KEY);
-    if unsafe { RegOpenKeyExW(HKEY_CURRENT_USER, path.as_ptr(), 0, KEY_SET_VALUE, &mut key) } != ERROR_SUCCESS {
-        return Err("no se pudo abrir el registro".into());
-    }
-    let name = wide(RUN_VALUE);
-    let result = if on {
-        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-        let command = wide(&format!("\"{}\" --background", exe.display()));
-        unsafe { RegSetValueExW(key, name.as_ptr(), 0, REG_SZ, command.as_ptr().cast(), (command.len() * 2) as u32) }
+    let done = if on {
+        startup::command("--background").is_some_and(|c| startup::write(startup::RUN, RUN_VALUE, &c))
     } else {
-        match unsafe { RegDeleteValueW(key, name.as_ptr()) } {
-            2 => ERROR_SUCCESS, // already absent
-            r => r,
-        }
+        startup::remove(startup::RUN, RUN_VALUE)
     };
-    unsafe { RegCloseKey(key) };
-    if result == ERROR_SUCCESS { Ok(()) } else { Err("no se pudo cambiar el inicio con Windows".into()) }
+    if done { Ok(()) } else { Err("no se pudo cambiar el inicio con Windows".into()) }
 }

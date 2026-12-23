@@ -47,7 +47,8 @@ Si tú mismo inicias Console UI como administrador (clic derecho › **Ejecutar 
 Con [HidHide](../../getting-started/hidhide/) instalado, Console UI oculta el control a las demás apps mientras maneja Windows:
 
 - Cambia la configuración de HidHide con la herramienta de línea de comandos del propio HidHide, que no necesita permisos de administrador, y solo para sí misma: agrega su propio programa a la lista de permitidos y oculta los controles de juego conectados.
-- Los juegos vuelven a ver el control en el modo juego y cuando Console UI se cierra. Un pequeño proceso vigilante, que arranca con la app, espera a que Console UI termine y luego vuelve a mostrar el control, así que nunca queda oculto, ni siquiera después de un cierre inesperado.
+- Los juegos vuelven a ver el control en el modo juego y cuando Console UI se cierra. Un pequeño proceso vigilante, que arranca con la app, espera a que Console UI termine y luego vuelve a mostrar el control, incluso después de un cierre inesperado.
+- HidHide mantiene oculto el control después de reiniciar. Para ese caso, mientras el control está oculto hay una entrada en tu propio registro de Windows (`RunOnce`) que lo vuelve a mostrar en el siguiente inicio de sesión, salvo que Console UI esté abierta. Se escribe antes de ocultar el control y se quita después de mostrarlo.
 - El instalador solo instala HidHide si se lo pides, desde su versión oficial, después de comprobar el SHA-256 del archivo y su firma de Nefarius. El instalador de HidHide pide permisos de administrador; el de Console UI, nunca.
 
 ## Dentro de la app

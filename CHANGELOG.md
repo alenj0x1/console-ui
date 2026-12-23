@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 Changes waiting for the next version sit under **Unreleased** at the top (this section only exists while there are some, and the docs site doesn't show it); `scripts/release.py` turns it into the new version.
 
+## [Unreleased]
+
+### Fixed
+
+- With HidHide installed, the controller no longer stays hidden from games and other apps after the PC shuts down, restarts, signs out or loses power while Console UI is running: it shows again at the next sign-in, even if Console UI doesn't start.
+- If HidHide is busy (its settings app is open, for example), hiding or showing the controller is tried again instead of being given up at the first failure.
+
 ## [0.2.0] - 2026-12-13
 
 ### Changed

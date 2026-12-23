@@ -47,7 +47,8 @@ If you start Console UI as administrator yourself (right-click › **Run as admi
 With [HidHide](../../getting-started/hidhide/) installed, Console UI hides the controller from other apps while it drives Windows:
 
 - It changes HidHide's settings through HidHide's own command-line tool, which doesn't need administrator rights, and only for itself: it adds its own program to the allowed list and hides the connected game controllers.
-- Games see the controller again in game mode and when Console UI closes. A tiny watchdog process, started with the app, waits for Console UI to end and then shows the controller again, so it is never left hidden, even after a crash.
+- Games see the controller again in game mode and when Console UI closes. A tiny watchdog process, started with the app, waits for Console UI to end and then shows the controller again, even after a crash.
+- HidHide keeps the controller hidden after a restart. For that case, while the controller is hidden there is an entry in your own Windows registry (`RunOnce`) that shows it again at the next sign-in, unless Console UI is running. It is written before hiding the controller and removed after showing it.
 - The installer only installs HidHide when you ask for it, from its official release, after checking the file's SHA-256 and its Nefarius signature. HidHide's own installer asks for administrator rights; Console UI's never does.
 
 ## Inside the app

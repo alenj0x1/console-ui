@@ -6,6 +6,13 @@ Aquí se documentan los cambios importantes del proyecto. El formato sigue [Keep
 
 Los cambios que esperan la próxima versión van en **Sin publicar**, arriba (esa sección solo existe mientras haya alguno y el sitio de documentación no la muestra); `scripts/release.py` la convierte en la versión nueva.
 
+## [Sin publicar]
+
+### Corregido
+
+- Con HidHide instalado, el control ya no queda oculto para los juegos y las demás apps después de apagar o reiniciar la PC, cerrar sesión o un corte de luz con Console UI abierta: vuelve a verse al iniciar sesión, aunque Console UI no se abra.
+- Si HidHide está ocupado (por ejemplo, con su app de configuración abierta), se vuelve a intentar ocultar o mostrar el control en vez de abandonar al primer fallo.
+
 ## [0.2.0] - 2026-12-13
 
 ### Cambiado
