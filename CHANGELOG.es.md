@@ -11,7 +11,9 @@ Los cambios que esperan la próxima versión van en **Sin publicar**, arriba (es
 ### Corregido
 
 - Con HidHide instalado, el control ya no queda oculto para los juegos y las demás apps después de apagar o reiniciar la PC, cerrar sesión o un corte de luz con Console UI abierta: vuelve a verse al iniciar sesión, aunque Console UI no se abra.
-- Si HidHide está ocupado (por ejemplo, con su app de configuración abierta), se vuelve a intentar ocultar o mostrar el control en vez de abandonar al primer fallo.
+- Si HidHide está ocupado (por ejemplo, con su app de configuración abierta), se vuelve a intentar ocultar o mostrar el control hasta que responda, en vez de abandonar al primer fallo: un juego que pasó al frente mientras tanto recibe el control en cuanto HidHide queda libre.
+- Actualizar o desinstalar con HidHide ocupado ya no deja el control oculto: vuelve a verse en el siguiente inicio de sesión.
+- El control nunca se oculta antes de que HidHide deje a Console UI verlo, lo que podía dejar sin control también a Console UI.
 
 ## [0.2.0] - 2026-12-13
 

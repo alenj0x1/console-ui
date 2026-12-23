@@ -11,7 +11,9 @@ Changes waiting for the next version sit under **Unreleased** at the top (this s
 ### Fixed
 
 - With HidHide installed, the controller no longer stays hidden from games and other apps after the PC shuts down, restarts, signs out or loses power while Console UI is running: it shows again at the next sign-in, even if Console UI doesn't start.
-- If HidHide is busy (its settings app is open, for example), hiding or showing the controller is tried again instead of being given up at the first failure.
+- If HidHide is busy (its settings app is open, for example), hiding or showing the controller is tried again until it answers, instead of being given up at the first failure: a game that came to the front meanwhile gets the controller as soon as HidHide is free.
+- Updating or uninstalling while HidHide is busy no longer leaves the controller hidden: it shows at the next sign-in.
+- The controller is never hidden before HidHide lets Console UI see it, which could leave Console UI without the controller too.
 
 ## [0.2.0] - 2026-12-13
 
