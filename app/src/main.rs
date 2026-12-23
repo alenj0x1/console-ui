@@ -154,12 +154,13 @@ impl Cloak {
 fn cloak_worker(app: AppHandle, rx: Receiver<bool>) {
     // Nothing is hidden before HidHide lets this app see the controller.
     let mut register = true;
-    let mut busy = false;
+    // Rounds in a row with no answer.
+    let mut busy = 0;
     loop {
         // HidHide's settings app can stay open for long: a game that came to
         // the front meanwhile still has to get the controller.
-        let asked = if busy {
-            match rx.recv_timeout(guard::BUSY_RETRY) {
+        let asked = if busy > 0 {
+            match rx.recv_timeout(if busy < guard::LONG_BUSY { guard::BUSY_RETRY } else { guard::LONG_BUSY_RETRY }) {
                 Err(RecvTimeoutError::Disconnected) => return,
                 asked => asked.unwrap_or(false),
             }
@@ -175,7 +176,8 @@ fn cloak_worker(app: AppHandle, rx: Receiver<bool>) {
         register = register && !g.register();
         let hide = app.state::<AppState>().mode.load(Ordering::Relaxed) != mode_code(Mode::Off);
         let done = if hide && register { Err(guard::Blocked::Busy) } else { g.set_hidden(hide) };
-        let was_busy = std::mem::replace(&mut busy, done == Err(guard::Blocked::Busy));
+        let was_busy = busy > 0;
+        busy = if done == Err(guard::Blocked::Busy) { busy + 1 } else { 0 };
         match done {
             Err(guard::Blocked::Busy) if !was_busy => app.state::<events::Events>().log("HidHide ocupado: se vuelve a intentar"),
             Err(guard::Blocked::NoEntry) => app
@@ -871,7 +873,9 @@ fn main() {
             // Screens and sound back as they were.
             tv::turn_off(app);
             // Never leave the controller hidden from games after we are gone
-            // (the lab never hides it, and Console UI may be running too).
+            // (the lab never hides it, and Console UI may be running too). With
+            // the mode off, the worker doesn't hide it again meanwhile.
+            state.mode.store(mode_code(Mode::Off), Ordering::Relaxed);
             if let Some(g) = app.try_state::<guard::Guard>().filter(|_| !state.lab)
                 && g.set_hidden(false).is_err()
             {

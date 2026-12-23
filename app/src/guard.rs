@@ -50,6 +50,10 @@ const RETRY: Duration = Duration::from_millis(250);
 const APP_TRIES: u32 = 4;
 /// How often the app tries again after that.
 pub const BUSY_RETRY: Duration = Duration::from_secs(2);
+/// And after a minute of that: its driver may not be running at all, as before
+/// the restart its installer asks for.
+pub const LONG_BUSY_RETRY: Duration = Duration::from_secs(15);
+pub const LONG_BUSY: u32 = 20;
 /// Nobody else will show it: keep trying for half a minute.
 const RELEASE_TRIES: u32 = 120;
 /// Windows may still be going through its sign-in entries.
