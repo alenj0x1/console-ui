@@ -32,6 +32,8 @@ use crate::startup;
 const CLI: &str = r"C:\Program Files\Nefarius Software Solutions\HidHide\x64\HidHideCLI.exe";
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const DETACHED_PROCESS: u32 = 0x0000_0008;
+/// The app-data folder (the identifier in tauri.conf.json).
+const APP_DATA: &str = "dev.alenj0x1.consoleui";
 
 /// The argument of the sign-in entry, and the entry's name.
 pub const SHOW_ARG: &str = "--show-controller";
@@ -46,10 +48,23 @@ const TURN_WAIT_MS: u32 = 5_000;
 /// a call can fail and work a moment later.
 const RETRY: Duration = Duration::from_millis(250);
 const APP_TRIES: u32 = 4;
+/// How often the app tries again after that.
+pub const BUSY_RETRY: Duration = Duration::from_secs(2);
 /// Nobody else will show it: keep trying for half a minute.
 const RELEASE_TRIES: u32 = 120;
 /// Windows may still be going through its sign-in entries.
 const SIGN_IN_SETTLE: Duration = Duration::from_secs(10);
+/// The try of `release` that comes after that time.
+const SETTLED_TRY: u32 = (SIGN_IN_SETTLE.as_millis() / RETRY.as_millis()) as u32;
+
+/// Why the controller is still as it was.
+#[derive(Debug, PartialEq, Clone, Copy)]
+pub enum Blocked {
+    /// HidHide didn't answer: worth trying again.
+    Busy,
+    /// The sign-in entry can't be written, so hiding would not be safe.
+    NoEntry,
+}
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -87,30 +102,22 @@ impl Guard {
 
     /// Allows this exe and hides every connected game controller (each HID
     /// child and its USB container, which is what XInput opens). Safe to
-    /// repeat, e.g. when a new controller connects.
-    pub fn register(&self) {
+    /// repeat, e.g. when a new controller connects. False when HidHide didn't
+    /// take it: hiding then would hide the controller from this app too.
+    pub fn register(&self) -> bool {
         if !Self::available() {
-            return;
+            return true;
         }
-        let Ok(exe) = std::env::current_exe() else { return };
-        let _turn = ThisPc.turn();
-        let Some(json) = run(&["--dev-gaming"]) else { return };
-        let groups: Vec<Group> = serde_json::from_str(&json).unwrap_or_default();
-        let mut args: Vec<String> = vec!["--app-reg".into(), exe.display().to_string()];
-        let mut seen = Vec::new();
-        for d in groups.iter().flat_map(|g| &g.devices).filter(|d| d.present) {
-            for path in [&d.device_instance_path, &d.base_container_device_instance_path] {
-                if !path.is_empty() && !seen.contains(path) {
-                    seen.push(path.clone());
-                    args.push("--dev-hide".into());
-                    args.push(path.clone());
-                }
+        let done = (0..APP_TRIES).any(|attempt| {
+            if attempt > 0 {
+                ThisPc.wait(RETRY);
             }
-        }
-        let refs: Vec<&str> = args.iter().map(String::as_str).collect();
-        run(&refs);
+            let _turn = ThisPc.turn();
+            allow_and_list()
+        });
         // A new device list must be re-applied with the current cloak state.
         *self.hidden.lock().unwrap() = None;
+        done
     }
 
     /// Tells the sign-in entry and the watchdogs that this process drives the
@@ -120,21 +127,37 @@ impl Guard {
         unsafe { CreateMutexW(std::ptr::null(), 0, OWNER) };
     }
 
-    /// False when it should have changed and could not.
-    pub fn set_hidden(&self, hidden: bool) -> bool {
+    pub fn set_hidden(&self, hidden: bool) -> Result<(), Blocked> {
         if !Self::available() {
-            return true;
+            return Ok(());
         }
         let mut last = self.hidden.lock().unwrap();
         if *last == Some(hidden) {
-            return true;
+            return Ok(());
         }
-        let done = set_cloak(&ThisPc, hidden);
-        if done {
-            *last = Some(hidden);
-        }
-        done
+        set_cloak(&ThisPc, hidden)?;
+        *last = Some(hidden);
+        Ok(())
     }
+}
+
+fn allow_and_list() -> bool {
+    let Ok(exe) = std::env::current_exe() else { return false };
+    let Some(json) = run(&["--dev-gaming"]) else { return false };
+    let groups: Vec<Group> = serde_json::from_str(&json).unwrap_or_default();
+    let mut args: Vec<String> = vec!["--app-reg".into(), exe.display().to_string()];
+    let mut seen = Vec::new();
+    for d in groups.iter().flat_map(|g| &g.devices).filter(|d| d.present) {
+        for path in [&d.device_instance_path, &d.base_container_device_instance_path] {
+            if !path.is_empty() && !seen.contains(path) {
+                seen.push(path.clone());
+                args.push("--dev-hide".into());
+                args.push(path.clone());
+            }
+        }
+    }
+    let refs: Vec<&str> = args.iter().map(String::as_str).collect();
+    run(&refs).is_some()
 }
 
 /// What hiding and showing the controller needs from the PC.
@@ -151,7 +174,7 @@ trait Pc {
 }
 
 /// Hides or shows the controller for the running app.
-fn set_cloak(pc: &impl Pc, hidden: bool) -> bool {
+fn set_cloak(pc: &impl Pc, hidden: bool) -> Result<(), Blocked> {
     for attempt in 0..APP_TRIES {
         if attempt > 0 {
             pc.wait(RETRY);
@@ -159,20 +182,21 @@ fn set_cloak(pc: &impl Pc, hidden: bool) -> bool {
         let _turn = pc.turn();
         // Without the entry, a power cut would leave the controller hidden.
         if hidden && !pc.arm() {
-            return false;
+            return Err(Blocked::NoEntry);
         }
         if pc.cloak(hidden) {
             if !hidden {
                 pc.disarm();
             }
-            return true;
+            return Ok(());
         }
     }
-    false
+    Err(Blocked::Busy)
 }
 
-/// Shows the controller when no Console UI is left to do it.
-fn release(pc: &impl Pc) {
+/// Shows the controller when no Console UI is left to do it. False when
+/// HidHide never answered and it is left for the next sign-in.
+fn release(pc: &impl Pc) -> bool {
     if pc.owned() {
         pc.wait(SIGN_IN_SETTLE);
     }
@@ -183,20 +207,34 @@ fn release(pc: &impl Pc) {
         let _turn = pc.turn();
         if !pc.installed() {
             pc.disarm();
-            return;
+            return true;
         }
         if pc.owned() {
             // Windows deleted the entry to run us; the app still counts on it.
             pc.arm();
-            return;
+            return true;
         }
         if pc.cloak(false) {
             pc.disarm();
-            return;
+            return true;
+        }
+        // Still hidden: the entry stays for the next sign-in from here on.
+        if attempt == SETTLED_TRY {
+            pc.arm();
         }
     }
-    // Still hidden: try again at the next sign-in.
-    pc.arm();
+    false
+}
+
+/// `release` in a process of its own, which has no app log open.
+fn release_and_log() {
+    if !release(&ThisPc)
+        && let Some(data) = std::env::var_os("APPDATA")
+    {
+        let events = crate::events::Events::default();
+        events.open(PathBuf::from(data).join(APP_DATA));
+        events.log("HidHide ocupado: el control queda oculto hasta el próximo inicio de sesión");
+    }
 }
 
 struct ThisPc;
@@ -293,19 +331,19 @@ pub fn spawn_watchdog() {
 pub fn watchdog(pid: u32) {
     unsafe {
         let h = OpenProcess(PROCESS_SYNCHRONIZE, 0, pid);
-        if h.is_null() {
-            return;
+        // Null: it ended already.
+        if !h.is_null() {
+            WaitForSingleObject(h, INFINITE);
+            CloseHandle(h);
         }
-        WaitForSingleObject(h, INFINITE);
-        CloseHandle(h);
     }
-    release(&ThisPc);
+    release_and_log();
 }
 
 /// Sign-in entry: shows the controller if the last session ended without
 /// doing it and no Console UI is running.
 pub fn show_at_sign_in() {
-    release(&ThisPc);
+    release_and_log();
 }
 
 #[cfg(test)]
@@ -399,9 +437,9 @@ mod tests {
     #[test]
     fn a_power_cut_at_any_step_leaves_the_entry_if_hidden() {
         let pc = FakePc::new(false, false);
-        assert!(set_cloak(&pc, true));
+        assert_eq!(set_cloak(&pc, true), Ok(()));
         assert_eq!(pc.now(), HIDDEN_WITH_ENTRY);
-        assert!(set_cloak(&pc, false));
+        assert_eq!(set_cloak(&pc, false), Ok(()));
         assert_eq!(pc.now(), SHOWN);
         assert!(pc.always_recoverable(), "{:?}", pc.states.borrow());
     }
@@ -409,7 +447,7 @@ mod tests {
     #[test]
     fn never_hides_without_the_entry() {
         let pc = FakePc { registry_works: false, ..FakePc::new(false, false) };
-        assert!(!set_cloak(&pc, true));
+        assert_eq!(set_cloak(&pc, true), Err(Blocked::NoEntry));
         assert_eq!(pc.now(), SHOWN);
     }
 
@@ -417,7 +455,7 @@ mod tests {
     fn a_failed_show_keeps_the_entry() {
         let pc = FakePc::new(true, true);
         pc.busy.set(u32::MAX);
-        assert!(!set_cloak(&pc, false));
+        assert_eq!(set_cloak(&pc, false), Err(Blocked::Busy));
         assert_eq!(pc.now(), HIDDEN_WITH_ENTRY);
     }
 
@@ -425,7 +463,7 @@ mod tests {
     fn a_busy_hidhide_is_tried_again() {
         let pc = FakePc::new(false, false);
         pc.busy.set(APP_TRIES - 1);
-        assert!(set_cloak(&pc, true));
+        assert_eq!(set_cloak(&pc, true), Ok(()));
         assert_eq!(pc.now(), HIDDEN_WITH_ENTRY);
     }
 
@@ -468,9 +506,19 @@ mod tests {
     fn a_hidhide_busy_for_too_long_is_left_for_the_next_sign_in() {
         let pc = FakePc::new(true, false);
         pc.busy.set(u32::MAX);
-        release(&pc);
+        assert!(!release(&pc));
         assert_eq!(pc.now(), HIDDEN_WITH_ENTRY);
         assert_eq!(pc.waited.get(), RETRY * (RELEASE_TRIES - 1));
+    }
+
+    #[test]
+    fn a_busy_sign_in_writes_the_entry_back_once_windows_is_done_with_its_own() {
+        let pc = FakePc::new(true, false);
+        pc.busy.set(SETTLED_TRY + 5);
+        assert!(release(&pc));
+        assert_eq!(pc.now(), SHOWN);
+        assert_eq!(pc.states.borrow().first(), Some(&HIDDEN_WITH_ENTRY));
+        assert_eq!(RETRY * SETTLED_TRY, SIGN_IN_SETTLE);
     }
 
     #[test]

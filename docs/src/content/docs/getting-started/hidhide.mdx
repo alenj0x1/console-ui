@@ -25,7 +25,7 @@ If anything fails (no internet, a wrong file, the administrator prompt declined)
 - In game mode, and when Console UI closes, the controller is visible again.
 - If Console UI ends unexpectedly while the controller is hidden, a small watchdog started with it shows the controller again, so games are never left without it.
 - If the PC shuts down, restarts or loses power while the controller is hidden, it shows again at your next sign-in, even if Console UI doesn't start.
-- Uninstalling Console UI shows the controller again and removes Console UI from HidHide's list.
+- Uninstalling Console UI shows the controller again and removes Console UI from HidHide's list. If HidHide is busy at that moment (its settings app is open, for example), the controller shows at your next sign-in instead, and Console UI stays on the list, which changes nothing.
 
 <Aside type="caution" title="Once per sign-in">
 HidHide only stops apps from opening the controller from that moment on. If a Windows component already opened it when you signed in, the Start menu can keep reacting until you unplug and plug the controller back in (or turn it off and on). See [Troubleshooting](../../troubleshooting/#the-start-menu-still-moves-with-the-stick).

@@ -28,7 +28,7 @@ mod welcome;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
-use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -152,16 +152,37 @@ impl Cloak {
 }
 
 fn cloak_worker(app: AppHandle, rx: Receiver<bool>) {
-    while let Ok(mut register) = rx.recv() {
+    // Nothing is hidden before HidHide lets this app see the controller.
+    let mut register = true;
+    let mut busy = false;
+    loop {
+        // HidHide's settings app can stay open for long: a game that came to
+        // the front meanwhile still has to get the controller.
+        let asked = if busy {
+            match rx.recv_timeout(guard::BUSY_RETRY) {
+                Err(RecvTimeoutError::Disconnected) => return,
+                asked => asked.unwrap_or(false),
+            }
+        } else {
+            let Ok(asked) = rx.recv() else { return };
+            asked
+        };
+        register |= asked;
         while let Ok(r) = rx.try_recv() {
             register |= r;
         }
         let g = app.state::<guard::Guard>();
-        if register {
-            g.register();
-        }
-        if !g.set_hidden(app.state::<AppState>().mode.load(Ordering::Relaxed) != mode_code(Mode::Off)) {
-            app.state::<events::Events>().log("HidHide: no se pudo ocultar o mostrar el control");
+        register = register && !g.register();
+        let hide = app.state::<AppState>().mode.load(Ordering::Relaxed) != mode_code(Mode::Off);
+        let done = if hide && register { Err(guard::Blocked::Busy) } else { g.set_hidden(hide) };
+        let was_busy = std::mem::replace(&mut busy, done == Err(guard::Blocked::Busy));
+        match done {
+            Err(guard::Blocked::Busy) if !was_busy => app.state::<events::Events>().log("HidHide ocupado: se vuelve a intentar"),
+            Err(guard::Blocked::NoEntry) => app
+                .state::<events::Events>()
+                .log("HidHide: el control no se oculta, porque no se pudo dejar la orden que lo muestra al iniciar sesión"),
+            Ok(()) if was_busy => app.state::<events::Events>().log("HidHide respondió"),
+            _ => {}
         }
     }
 }
@@ -851,8 +872,10 @@ fn main() {
             tv::turn_off(app);
             // Never leave the controller hidden from games after we are gone
             // (the lab never hides it, and Console UI may be running too).
-            if let Some(g) = app.try_state::<guard::Guard>().filter(|_| !state.lab) {
-                g.set_hidden(false);
+            if let Some(g) = app.try_state::<guard::Guard>().filter(|_| !state.lab)
+                && g.set_hidden(false).is_err()
+            {
+                app.state::<events::Events>().log("HidHide ocupado al salir: lo intenta el vigilante");
             }
         }
         _ => {}

@@ -18,7 +18,7 @@ Ejecuta las pruebas de todo el workspace. Cubren, entre otras cosas:
 | `padcore::curve` | La zona muerta queda quieta; el impulso crece de forma suave, nunca baja mientras se mantiene y se reinicia al soltar; el frenado sobre elementos pulsables solo se aplica al apuntar |
 | `padcore::engine` | Intercambiar A/B y las palancas; reasignar botones, gatillos y desplazamiento; mantener View abre el menú rápido y la palanca apunta en él; el menú rápido se cancela con un cambio de modo o con la palanca en reposo; el ajuste da forma al perfil |
 | `padcore::hover` | Los saltos prefieren los elementos que están justo enfrente |
-| `app::guard` | El control nunca queda oculto sin la entrada de inicio de sesión que lo vuelve a mostrar, sea cual sea el paso en que se corte la luz; qué pasa al iniciar sesión con y sin la app abierta, y con HidHide ocupado |
+| `app::guard` | El control nunca queda oculto sin la entrada de inicio de sesión que lo vuelve a mostrar, sea cual sea el paso de ocultarlo o mostrarlo en que se corte la luz; qué pasa al iniciar sesión con y sin la app abierta, y con HidHide ocupado |
 | `app::i18n` | Cada idioma tiene las mismas claves que el español, en Rust y en los catálogos de las páginas, sin textos vacíos; existe cada clave que usan las páginas |
 | `app::store` | Ida y vuelta con DPAPI; las palabras aprendidas persisten cifradas; los ajustes guardados por versiones anteriores (niveles con nombre como `"fast"`) se leen como números |
 | `app::startup` | Las entradas de inicio de sesión se escriben, se leen y se quitan (en una clave del registro propia de la prueba) y llevan la ruta entre comillas |

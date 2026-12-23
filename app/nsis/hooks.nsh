@@ -29,6 +29,8 @@ ${UnStrLoc}
 
 Var HidHideBox
 Var HidHideWanted
+; 1 when this install goes over another one.
+Var HidHideUpdate
 
 ; Consumed by the template's MUI_PAGE_WELCOME, the first page it declares.
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW HidHideWelcomeShow
@@ -128,23 +130,15 @@ Function HidHideInstall
   MessageBox MB_ICONEXCLAMATION|MB_OK "$1" /SD IDOK
 FunctionEnd
 
-; Sets $R0 to HidHide's allowed-apps list ("" without HidHide).
-!macro HidHideAppList
-  StrCpy $R0 ""
-  ${If} ${FileExists} "${HIDHIDE_CLI}"
-    nsExec::ExecToStack '"${HIDHIDE_CLI}" --app-list'
-    Pop $R1
-    Pop $R0
-  ${EndIf}
-!macroend
-
-; Shows the controller to every app; sets $R1 to "0" when it worked. HidHide
-; serves one program at a time, so a call can fail and work a moment later.
-!macro HidHideShow
+; Runs HidHide with ARGS: $R0 is what it prints and $R1 is "0" when it worked.
+; HidHide serves one program at a time, so a call can fail and work a moment
+; later. Uses $R2.
+!macro HidHideRun ARGS
   StrCpy $R2 0
   ${Do}
-    nsExec::Exec '"${HIDHIDE_CLI}" --cloak-off'
+    nsExec::ExecToStack '"${HIDHIDE_CLI}" ${ARGS}'
     Pop $R1
+    Pop $R0
     IntOp $R2 $R2 + 1
     ${If} $R1 == "0"
     ${OrIf} $R2 >= 20
@@ -154,18 +148,36 @@ FunctionEnd
   ${Loop}
 !macroend
 
+!macro NSIS_HOOK_PREINSTALL
+  StrCpy $HidHideUpdate 0
+  ${If} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
+    StrCpy $HidHideUpdate 1
+  ${EndIf}
+!macroend
+
 !macro NSIS_HOOK_POSTINSTALL
   Push $R0
   Push $R1
   Push $R2
 
   ; An update closed the app: make sure games can see the controller.
-  !insertmacro HidHideAppList
-  ${StrLoc} $R2 $R0 '"$INSTDIR\${MAINBINARYNAME}.exe"' ">"
-  ${If} $R2 != ""
-    !insertmacro HidHideShow
+  ${If} ${FileExists} "${HIDHIDE_CLI}"
+    !insertmacro HidHideRun "--app-list"
     ${If} $R1 == "0"
-      DeleteRegValue HKCU "${RUN_ONCE_KEY}" "${SHOW_ENTRY}"
+      ${StrLoc} $R2 $R0 '"$INSTDIR\${MAINBINARYNAME}.exe"' ">"
+      ${If} $R2 == ""
+        StrCpy $HidHideUpdate 0 ; not one of its apps: nothing to show
+      ${Else}
+        !insertmacro HidHideRun "--cloak-off"
+      ${EndIf}
+    ${EndIf}
+    ${If} $HidHideUpdate = 1
+      ${If} $R1 == "0"
+        DeleteRegValue HKCU "${RUN_ONCE_KEY}" "${SHOW_ENTRY}"
+      ${Else}
+        ; HidHide never answered: this version shows it at the next sign-in.
+        WriteRegStr HKCU "${RUN_ONCE_KEY}" "${SHOW_ENTRY}" '"$INSTDIR\${MAINBINARYNAME}.exe" --show-controller'
+      ${EndIf}
     ${EndIf}
   ${EndIf}
 
@@ -194,26 +206,33 @@ FunctionEnd
   Push $R0
   Push $R1
   Push $R2
+  Push $R3
 
-  !insertmacro HidHideAppList
-  ; An update leaves the entry to the new version, which runs it if still needed.
+  ; The entry is there when the app was closed by force with the controller
+  ; hidden. An update leaves it to the new version.
+  ReadRegStr $R3 HKCU "${RUN_ONCE_KEY}" "${SHOW_ENTRY}"
   ${If} $UpdateMode <> 1
     DeleteRegValue HKCU "${RUN_ONCE_KEY}" "${SHOW_ENTRY}"
   ${EndIf}
-  ${UnStrLoc} $R2 $R0 '"$INSTDIR\${MAINBINARYNAME}.exe"' ">"
-  ${If} $R2 != ""
-    ; The app was closed by force: show the controller again.
-    !insertmacro HidHideShow
-    ${If} $UpdateMode <> 1
-      ; HidHide never answered: its own program shows it at the next sign-in.
-      ${If} $R1 != "0"
-        WriteRegStr HKCU "${RUN_ONCE_KEY}" "${SHOW_ENTRY}" '"${HIDHIDE_CLI}" --cloak-off'
+  ${If} ${FileExists} "${HIDHIDE_CLI}"
+    !insertmacro HidHideRun "--app-list"
+    ${UnStrLoc} $R2 $R0 '"$INSTDIR\${MAINBINARYNAME}.exe"' ">"
+    ${If} $R2 != ""
+    ${OrIf} $R3 != ""
+      !insertmacro HidHideRun "--cloak-off"
+      ${If} $UpdateMode <> 1
+        ${If} $R1 == "0"
+          !insertmacro HidHideRun '--app-unreg "$INSTDIR\${MAINBINARYNAME}.exe"'
+        ${Else}
+          ; HidHide never answered: its own program shows it at the next
+          ; sign-in, with a few tries (this app is gone by then).
+          WriteRegStr HKCU "${RUN_ONCE_KEY}" "${SHOW_ENTRY}" '"$SYSDIR\cmd.exe" /d /c for /l %i in (1,1,20) do @("${HIDHIDE_CLI}" --cloak-off && exit || ping -n 2 127.0.0.1 >nul)'
+        ${EndIf}
       ${EndIf}
-      nsExec::Exec '"${HIDHIDE_CLI}" --app-unreg "$INSTDIR\${MAINBINARYNAME}.exe"'
-      Pop $R1
     ${EndIf}
   ${EndIf}
 
+  Pop $R3
   Pop $R2
   Pop $R1
   Pop $R0
