@@ -33,7 +33,7 @@ const CLI: &str = r"C:\Program Files\Nefarius Software Solutions\HidHide\x64\Hid
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const DETACHED_PROCESS: u32 = 0x0000_0008;
 /// The app-data folder (the identifier in tauri.conf.json).
-const APP_DATA: &str = "dev.alenj0x1.consoleui";
+pub const APP_DATA: &str = "dev.alenj0x1.consoleui";
 
 /// The argument of the sign-in entry, and the entry's name.
 pub const SHOW_ARG: &str = "--show-controller";

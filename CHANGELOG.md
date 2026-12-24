@@ -13,6 +13,10 @@ Changes waiting for the next version sit under **Unreleased** at the top (this s
 - Companion for the home screen, off until you choose it in Customize or in Settings › Appearance: a 3D robot, in vinyl or knit, that stands on your cards. Its eyes, lights, knees and shoes follow the main color, it reacts to what you do, and it moves away instead of covering text, covers or lyrics. When you leave the controller alone it plays by itself: it jumps and somersaults between your cards and the name of the game, practices karate, knocks on a card, dances to your music and, after a while, falls asleep. It stops while the home screen is closed and stays still with Windows' animations turned off.
 - On the website, companions in several colours float behind the title, and one of them keeps each section company with something to do: it plays, types, paints or guards your PC. They follow the colour you try on the page, stay still with reduced motion and don't load on connections that save data.
 
+### Changed
+
+- Settings, pinned apps and learned words now live in `%APPDATA%\dev.alenj0x1.consoleui`. What you had moves there by itself the first time this version opens.
+
 ### Fixed
 
 - With Grid or List as the home layout, the song's lyrics no longer hide behind the cards: they have their own place, and so does the cover in Grid.
