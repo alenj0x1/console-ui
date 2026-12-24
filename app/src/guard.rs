@@ -33,15 +33,15 @@ const CLI: &str = r"C:\Program Files\Nefarius Software Solutions\HidHide\x64\Hid
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const DETACHED_PROCESS: u32 = 0x0000_0008;
 /// The app-data folder (the identifier in tauri.conf.json).
-const APP_DATA: &str = "dev.alejandro.consoleui";
+pub const APP_DATA: &str = "dev.alenj0x1.consoleui";
 
 /// The argument of the sign-in entry, and the entry's name.
 pub const SHOW_ARG: &str = "--show-controller";
 const SHOW_ENTRY: &str = "Console UI controller";
 /// Held by the Console UI that drives the controller, until it ends.
-const OWNER: PCWSTR = w!("dev.alejandro.consoleui-controller");
+const OWNER: PCWSTR = w!("dev.alenj0x1.consoleui-controller");
 /// Held while deciding and changing what HidHide does.
-const TURN: PCWSTR = w!("dev.alejandro.consoleui-controller-turn");
+const TURN: PCWSTR = w!("dev.alenj0x1.consoleui-controller-turn");
 const TURN_WAIT_MS: u32 = 5_000;
 
 /// HidHide serves one program at a time (its own settings app included):

@@ -63,7 +63,7 @@ Download `Console UI_X.Y.Z_x64-setup.exe` from the [latest release](https://gith
 `Console UI_X.Y.Z_x64-setup.exe` installs for the current user only (`%LOCALAPPDATA%\Console UI`, no administrator rights), in Spanish or English following Windows, with a Start menu shortcut. Opening the app again while it runs brings up the home screen of the running one.
 
 - **HidHide**: a check box on the first page, shown only when HidHide is missing. It downloads the official release (v1.5.230) from GitHub, checks its SHA-256 and its Nefarius signature, and runs HidHide's own installer, which asks for administrator rights. If anything fails, Console UI still installs. Silent installs add it with `/S /HIDHIDE`.
-- **Uninstall** (Windows Settings › Apps): removes the app and its "start with Windows" entry, shows the controller to games again and takes Console UI off HidHide's list. Settings, pinned apps and learned words (`%APPDATA%\dev.alejandro.consoleui`) are deleted only if "Delete the application data" is checked. HidHide stays installed.
+- **Uninstall** (Windows Settings › Apps): removes the app and its "start with Windows" entry, shows the controller to games again and takes Console UI off HidHide's list. Settings, pinned apps and learned words (`%APPDATA%\dev.alenj0x1.consoleui`) are deleted only if "Delete the application data" is checked. HidHide stays installed.
 
 ## Development
 

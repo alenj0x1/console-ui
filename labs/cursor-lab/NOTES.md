@@ -23,7 +23,7 @@ All use left trigger precision ×0.3.
 ## Runs
 
 
-### Run 1 — 2026-11-01 (Alejandro, Xbox-compatible controller)
+### Run 1 — 2026-11-01 (one person, Xbox-compatible controller)
 
 | profile | mean | throughput | misses/target | path eff. | rating |
 |---|---|---|---|---|---|

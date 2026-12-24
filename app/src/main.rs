@@ -14,6 +14,7 @@ mod home;
 mod i18n;
 mod library;
 mod media;
+mod moved;
 mod overlay;
 mod sources;
 mod startup;
@@ -675,6 +676,7 @@ fn main() {
         guard::show_at_sign_in();
         return;
     }
+    moved::bring_folders(guard::APP_DATA);
     let lab = std::env::args().any(|a| a == "--lab");
     let open_home = !lab && !std::env::args().any(|a| a == "--background");
     // Which comparison the lab runs: "layouts" (default) or "suggest".

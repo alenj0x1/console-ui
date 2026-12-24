@@ -24,7 +24,7 @@ Navigation events come from `padcore::ui`: 4-way with hysteresis, first repeat a
 
 ## Runs
 
-### Run 1 — 2026-11-01 (Alejandro, 6 scored phrases per layout)
+### Run 1 — 2026-11-01 (one person, 6 scored phrases per layout)
 
 | layout | WPM | error rate | KSPC | rating |
 |---|---|---|---|---|
@@ -71,11 +71,11 @@ Simulates typing without accents and taking the target as soon as it is in the t
 
 ### Suggestions v2 — 2026-11-01
 
-Alejandro's choices: previous-word context, next-word prediction, learning from him; languages chosen on the keyboard (L3 key), Spanish only by default.
+Choices: previous-word context, next-word prediction, learning from the person; languages chosen on the keyboard (L3 key), Spanish only by default.
 
 - Data per language (`words-<lang>.txt`, `pairs-<lang>.tsv`) from `tools/build_language_data.py`: FrequencyWords 50k + Tatoeba pairs (count ≥ 2, top 200 per word, with totals). Tatoeba stock names and corpus artifacts are dropped from pairs when 15× more frequent there than in subtitles (tom, mary, sami, boston, "re/ve/ll"…).
 - Ranking: 0.95 × P(word | previous) + 0.05 × Zipf(rank), summed over enabled languages; accent twins first. Learning: user pairs (weight 2, shrunk by +5 while history is short) for every word, plus a word bonus only for words the dictionaries lack (names, slang).
-- Learned data: `%APPDATA%\dev.alejandro.consoleui\learned.bin`, DPAPI-encrypted, saved every 15 s and on exit; "forget" deletes it. Off in password fields (UIA `IsPassword`, checked when the keyboard opens and after Enter; errors count as password) and in labs.
+- Learned data: `%APPDATA%\dev.alenj0x1.consoleui\learned.bin`, DPAPI-encrypted, saved every 15 s and on exit; "forget" deletes it. Off in password fields (UIA `IsPassword`, checked when the keyboard opens and after Enter; errors count as password) and in labs.
 
 | Spanish, 30 unseen phrases | saving | target first |
 |---|---|---|

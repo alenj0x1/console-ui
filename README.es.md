@@ -63,7 +63,7 @@ Descarga `Console UI_X.Y.Z_x64-setup.exe` de la [última versión](https://githu
 `Console UI_X.Y.Z_x64-setup.exe` instala solo para el usuario actual (`%LOCALAPPDATA%\Console UI`, sin permisos de administrador), en español o inglés según Windows, con acceso directo en el menú Inicio. Si abres la app otra vez mientras está abierta, aparece la pantalla de Inicio de la que ya corre.
 
 - **HidHide**: una casilla en la primera página, solo si HidHide falta. Descarga la versión oficial (v1.5.230) de GitHub, comprueba su SHA-256 y la firma de Nefarius, y ejecuta el instalador de HidHide, que pide permiso de administrador. Si algo falla, Console UI se instala igual. En una instalación silenciosa se agrega con `/S /HIDHIDE`.
-- **Desinstalar** (Configuración de Windows › Aplicaciones): quita la app y su entrada de «abrir con Windows», vuelve a mostrar el control a los juegos y saca a Console UI de la lista de HidHide. Los ajustes, apps fijadas y palabras aprendidas (`%APPDATA%\dev.alejandro.consoleui`) se borran solo si marcas «Eliminar los datos de aplicación». HidHide sigue instalado.
+- **Desinstalar** (Configuración de Windows › Aplicaciones): quita la app y su entrada de «abrir con Windows», vuelve a mostrar el control a los juegos y saca a Console UI de la lista de HidHide. Los ajustes, apps fijadas y palabras aprendidas (`%APPDATA%\dev.alenj0x1.consoleui`) se borran solo si marcas «Eliminar los datos de aplicación». HidHide sigue instalado.
 
 ## Desarrollo
 

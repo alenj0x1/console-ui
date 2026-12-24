@@ -22,10 +22,10 @@
 - Whitelisted process reads XInput with the controller hidden; an identical non-whitelisted copy gets "not connected". Showing it again restores both.
 - `--cloak-on` 21 ms, `--cloak-off` 22 ms (CLI process included).
 - In the app: cursor mode → cloak on. Hard kill of the app → the `--guard` watchdog turned cloak off within 2 s.
-- Pending (with Alejandro): Start menu scroll + cursor, a game and Steam seeing the controller in game mode.
+- Pending (with a real controller): Start menu scroll + cursor, a game and Steam seeing the controller in game mode.
 
 **Integration** (`app/src/guard.rs`): registers its own exe and hides every present gaming device on each controller connection; cloak on in cursor/keyboard/home, off in game mode and on exit; watchdog process for crashes; disabled in labs and when HidHide is not installed.
 
-### Run 2 — 2026-11-01 (with Alejandro's controller)
+### Run 2 — 2026-11-01 (with a real controller)
 
 - Start menu still jumped after hiding: restarting `StartMenuExperienceHost` did not help, synthetic scroll + move never reproduced it. Unplugging and re-plugging the controller fixed it: a Windows component had opened the controller at sign-in, before the cloak, and HidHide only blocks new opens. Re-plugging is needed once per sign-in; an automatic device restart needs admin rights (to consider with the installer).

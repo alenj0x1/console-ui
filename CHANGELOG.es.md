@@ -13,6 +13,10 @@ Los cambios que esperan la próxima versión van en **Sin publicar**, arriba (es
 - Compañero para Inicio, apagado hasta que lo elijas en Personalizar o en Ajustes › Apariencia: un robot 3D, en vinilo o tejido, que se para sobre tus tarjetas. Sus ojos, luces, rodillas y zapatos siguen el color principal, reacciona a lo que haces y se aparta para no tapar textos, carátulas ni letras. Cuando dejas el control quieto juega por su cuenta: salta y da volteretas entre tus tarjetas y el nombre del juego, practica karate, toca una tarjeta, baila con tu música y, después de un rato, se queda dormido. Se detiene mientras Inicio está cerrado y se queda quieto si las animaciones de Windows están apagadas.
 - En el sitio web, compañeros de varios colores flotan detrás del título y uno acompaña cada sección con algo que hacer: juega, escribe, pinta o cuida tu PC. Siguen el color que pruebas en la página, se quedan quietos con movimiento reducido y no se cargan en conexiones que ahorran datos.
 
+### Cambiado
+
+- Los ajustes, las apps fijadas y las palabras aprendidas ahora están en `%APPDATA%\dev.alenj0x1.consoleui`. Lo que tenías se mueve solo la primera vez que abres esta versión.
+
 ### Corregido
 
 - Con Cuadrícula o Lista como forma de Inicio, la letra de la canción ya no queda detrás de las tarjetas: tiene su propio lugar, igual que la carátula en Cuadrícula.
