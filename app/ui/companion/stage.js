@@ -2,7 +2,7 @@
 // touches. Its body and its face are in character.js and face.js; what it
 // does while nobody plays, in life.js.
 import { Color, GLTFLoader, NeutralToneMapping, WebGLRenderer } from "./engine.js";
-import { buildCharacter, buildScene, RATIO } from "./character.js";
+import { buildCharacter, buildScene, RATIO, surroundings } from "./character.js";
 import { createLife } from "./life.js";
 
 // The canvas, in home units (1/67.5 of the screen's height) and in parts of
@@ -154,6 +154,12 @@ async function build(gl, holder, shade, first) {
   let level = 0, gaps = [];
 
   const still = () => calm.matches || LEVELS[level].still;
+
+  // A driver that restarts or a PC that wakes up can empty the graphics card.
+  gl.domElement.addEventListener("webglcontextrestored", () => {
+    scene.environment = surroundings(gl);
+    dirty = true;
+  });
 
   function wear(name) {
     finish = name;

@@ -261,6 +261,18 @@
     next.classList.add("on", "hit");
     setTimeout(() => next.classList.remove("hit"), 130);
   });
+  // It stops as the pointer comes in, before the keyboard looks at which key
+  // is chosen (hence the capture phase).
+  frames.keyboard?.addEventListener("load", () => {
+    const place = frames.keyboard.closest("[data-demo]");
+    for (const type of ["pointerover", "pointerdown"]) {
+      frames.keyboard.contentWindow.addEventListener(type, () => {
+        place.classList.add("over");
+        giveBack();
+      }, true);
+    }
+    frames.keyboard.addEventListener("pointerleave", () => place.classList.remove("over"));
+  });
   // The visitor takes the keyboard: what the companion did on it goes.
   function giveBack() {
     if (!text) show("");

@@ -52,16 +52,23 @@ function stitch(shaded) {
   return t;
 }
 
+// What the body reflects. It is drawn on the graphics card, so it is made again
+// when the card loses it.
+export function surroundings(gl) {
+  const room = new PMREMGenerator(gl);
+  const { texture } = room.fromScene(new RoomEnvironment(), 0.04);
+  room.dispose();
+  return texture;
+}
+
 export function buildScene(gl) {
   const scene = new Scene();
   const half = 2, far = half / Math.tan((8.5 * Math.PI) / 180);
   const camera = new PerspectiveCamera(17, RATIO, 1, 40);
   camera.position.set(0, 1.66 + 0.035 * far, far);
   camera.lookAt(0, 1.66, 0);
-  const room = new PMREMGenerator(gl);
-  scene.environment = room.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environment = surroundings(gl);
   scene.environmentIntensity = 0.38;
-  room.dispose();
   const lights = [
     [[-4.6, 6.2, 5.4], 2.3, "#fff9f1"],
     [[6.5, 3, 4.8], 0.55, "#f0f6ff"],

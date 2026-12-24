@@ -6,7 +6,7 @@
 // There is one model and one WebGL canvas: every companion on screen is posed,
 // painted and drawn in its own tile, and copied to its place in the page.
 const APP = "../app/companion/";
-const [{ AnimationMixer, Color, GLTFLoader, NeutralToneMapping, WebGLRenderer }, { buildCharacter, buildScene, RATIO }] = await Promise.all([
+const [{ AnimationMixer, Color, GLTFLoader, NeutralToneMapping, WebGLRenderer }, { buildCharacter, buildScene, RATIO, surroundings }] = await Promise.all([
   import(`${APP}engine.js`), import(`${APP}character.js`),
 ]);
 
@@ -49,6 +49,10 @@ const gl = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPrefer
 gl.toneMapping = NeutralToneMapping;
 gl.setScissorTest(true);
 const { scene, camera } = buildScene(gl);
+canvas.addEventListener("webglcontextrestored", () => {
+  scene.environment = surroundings(gl);
+  wake();
+});
 const who = buildCharacter(await load(`${APP}pilot.glb`));
 scene.add(who.root);
 const body = who.root.children[0];
@@ -123,7 +127,7 @@ function draw(list) {
 
 const density = () => Math.min(devicePixelRatio || 1, 2);
 // Shut for a moment now and then.
-const blinks = (time, seed) => (time + seed * 1.7) % (3.1 + seed * 0.37) < 0.11;
+const blinks = (time, seed) => !still.matches && (time + seed * 1.7) % (3.1 + seed * 0.37) < 0.11;
 
 let heroSeen = false, ticking = 0, last = 0, clock = 0;
 
@@ -224,7 +228,7 @@ const helpers = [...document.querySelectorAll("[data-companion]")].map((place, i
 // the one typing, it watches.
 const KEY_S = 0.25, KEYS = 8, WATCHES_AT = 2.8;
 function types(c, dt) {
-  const theirs = !!c.place.closest(".driving, .theirs"), length = c.action.getClip().duration;
+  const theirs = !!c.place.closest(".driving, .theirs, .over"), length = c.action.getClip().duration;
   if (theirs || still.matches) {
     if (theirs) c.key = null;
     c.at = WATCHES_AT;
