@@ -2201,8 +2201,10 @@ function edges(strip) {
 }
 
 // Big text or a long title may not fit above the row: the tiles give up size
-// (down to 60 %) before the info would be cut. Within a tab they only shrink,
-// so they don't change size while moving between items.
+// (down to 60 %, covers to 40 %) before the info would be cut. Within a tab
+// they only shrink, so they don't change size while moving between items. When
+// that is not enough, the info goes without its picture, which the card below
+// also shows, and then with its title on one line.
 function fitRow(strip) {
   const key = `${state.tab}|${state.sheet}|${libraryView()}|${state.prefs?.text_size}|${innerHeight}`;
   if (view.dataset.fit !== key) {
@@ -2211,12 +2213,15 @@ function fitRow(strip) {
   }
   const info = view.querySelector(".info");
   if (state.sheet || !strip.classList.contains("row") || !info) return;
-  const over = info.scrollHeight - info.clientHeight;
-  if (over <= 0) return;
+  const over = () => info.scrollHeight - info.clientHeight;
+  if (over() <= 0) return;
   // The focused tile's picture height at full size (see .tile in home.css).
   const focused = (coversView() ? 22.5 : 11.75) * (innerHeight / 67.5);
   const fit = parseFloat(view.style.getPropertyValue("--fit") || "1");
-  view.style.setProperty("--fit", Math.max(0.6, fit - (over + 4) / focused).toFixed(3));
+  const needed = () => fit - (over() + 4) / focused;
+  const least = coversView() ? 0.4 : 0.6;
+  for (const less of ["tight", "tighter"]) if (over() > 0 && needed() < least) info.classList.add(less);
+  if (over() > 0) view.style.setProperty("--fit", Math.max(least, needed()).toFixed(3));
 }
 
 function render() {

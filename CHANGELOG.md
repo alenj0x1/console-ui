@@ -20,6 +20,7 @@ Changes waiting for the next version sit under **Unreleased** at the top (this s
 ### Fixed
 
 - With Grid or List as the home layout, the song's lyrics no longer hide behind the cards: they have their own place, and so does the cover in Grid.
+- With large text, the player in Media is no longer cut at its button and its hints: it makes room by leaving out its picture first.
 
 ## [0.2.1] - 2026-12-22
 
