@@ -10,7 +10,7 @@ Los cambios que esperan la próxima versión van en **Sin publicar**, arriba (es
 
 ### Agregado
 
-- Compañero para Inicio, apagado hasta que lo elijas en Personalizar o en Ajustes › Apariencia: un robot 3D, en vinilo o tejido, que se para sobre tus tarjetas. Sus ojos, luces, rodillas y zapatos siguen el color principal, reacciona a lo que haces y se aparta para no tapar textos, carátulas ni letras. Se detiene mientras Inicio está cerrado y se queda quieto si las animaciones de Windows están apagadas.
+- Compañero para Inicio, apagado hasta que lo elijas en Personalizar o en Ajustes › Apariencia: un robot 3D, en vinilo o tejido, que se para sobre tus tarjetas. Sus ojos, luces, rodillas y zapatos siguen el color principal, reacciona a lo que haces y se aparta para no tapar textos, carátulas ni letras. Cuando dejas el control quieto juega por su cuenta: salta y da volteretas entre tus tarjetas y el nombre del juego, practica karate, toca una tarjeta, baila con tu música y, después de un rato, se queda dormido. Se detiene mientras Inicio está cerrado y se queda quieto si las animaciones de Windows están apagadas.
 
 ## [0.2.1] - 2026-12-22
 

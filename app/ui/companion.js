@@ -27,8 +27,9 @@ const Companion = (() => {
     if (stage) sync(wanted);
   }
 
-  // `next`: { finish: "vinyl" | "knit", preview: element or null }, or null
-  // when it should not be there. `preview` is the box in Ajustes it stands in.
+  // `next`: { finish: "vinyl" | "knit", preview: element or null, music:
+  // something plays }, or null when it should not be there. `preview` is the
+  // box in Ajustes it stands in.
   function sync(next) {
     const off = Prefs.get()?.companion === "none";
     wanted = off ? null : next;
@@ -42,9 +43,12 @@ const Companion = (() => {
     }
     clearTimeout(timer);
     timer = 0;
-    if (stage) stage.show(wanted.finish, wanted.preview);
+    if (stage) stage.show(wanted.finish, wanted.preview, wanted.music);
     else if (!opening && !failed) open();
   }
 
-  return { sync };
+  // Someone pressed something: it stops playing by itself.
+  const touch = () => stage?.touch();
+
+  return { sync, touch };
 })();
