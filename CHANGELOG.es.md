@@ -20,6 +20,7 @@ Los cambios que esperan la próxima versión van en **Sin publicar**, arriba (es
 ### Corregido
 
 - Con Cuadrícula o Lista como forma de Inicio, la letra de la canción ya no queda detrás de las tarjetas: tiene su propio lugar, igual que la carátula en Cuadrícula.
+- Con texto grande, el reproductor de Multimedia ya no se corta en su botón ni en sus indicaciones: para hacer lugar, primero deja fuera su imagen.
 
 ## [0.2.1] - 2026-12-22
 
