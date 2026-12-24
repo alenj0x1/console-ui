@@ -584,6 +584,13 @@ body.music-stage .stage-cover.loaded { opacity: 1; }
   -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
 }
 body.lyrics-view .lyrics { opacity: 1; }
+/* A list has its names on the right: the lyrics go between them and the
+   information, which gets narrower. */
+body.as-list .lyrics { left: calc(44 * var(--u)); right: 37rem; }
+body.as-list .lyrics .line { font-size: calc(2.6 * var(--u)); }
+body.as-list.lyrics-view .view.as-list .info { max-width: calc(44 * var(--u)); }
+/* A grid leaves the right half to the cover or the lyrics. */
+body.music-stage .view.as-grid .grid { margin-right: calc(56 * var(--u)); }
 body.lyrics-view .stage-cover.loaded { opacity: 0; }
 .lyrics .lines { transition: transform 500ms ease; }
 .lyrics .line {

@@ -134,6 +134,12 @@ export function buildCharacter(gltf) {
     mixer,
     actions,
     face,
+    // Taller and thinner, or shorter and wider, from the feet.
+    stretch(y) {
+      const wide = 1 / Math.sqrt(y);
+      turner.scale.set(wide, y, wide);
+      turner.position.y = MIDDLE * y;
+    },
     paint(colour) {
       // A very light accent would blend with the light legs.
       const light = 0.2126 * colour.r + 0.7152 * colour.g + 0.0722 * colour.b;
