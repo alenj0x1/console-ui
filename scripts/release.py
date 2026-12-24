@@ -112,7 +112,7 @@ def main() -> None:
     subprocess.run(["cargo", "update", "--workspace"], cwd=ROOT, check=True)
     git("add", "-A")
     git("commit", "-m", f"chore(release): {version}")
-    git("tag", "-a", f"v{version}", "-m", message)
+    git("tag", "-a", f"v{version}", "--cleanup=whitespace", "-m", message)
     print(f"Released {version} (commit + tag v{version}). Push with: git push --follow-tags")
 
 

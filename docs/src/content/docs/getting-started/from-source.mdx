@@ -38,7 +38,7 @@ import { Steps } from "@astrojs/starlight/components";
    npm --prefix app run build
    ```
 
-   The installer ends up in `target/release/bundle/nsis/Console UI_X.Y.Z_x64-setup.exe`. Install it as in [Install](../install/).
+   The installer ends up in `target/release/bundle/nsis/Console UI_X.Y.Z_x64-setup.exe`. Install it as in [Install](../install/). This build keeps the folders of your PC out of the app: the compiler would otherwise write the path of every source file into it.
 
 </Steps>
 

@@ -26,7 +26,7 @@ mod switcher;
 mod tv;
 mod welcome;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
@@ -639,12 +639,20 @@ async fn focus_is_password(webview: tauri::Webview) -> bool {
     tauri::async_runtime::spawn_blocking(padcore::hover::focused_is_password).await.unwrap_or(true)
 }
 
-/// Saves a lab result next to the lab's notes. Returns the file path.
+/// Where the lab's results go: next to its notes when the app runs from the
+/// repository, or in the app's own data.
+fn lab_results(exe: &Path, data: PathBuf) -> PathBuf {
+    let lab = exe.ancestors().map(|d| d.join("labs").join("keyboard-lab")).find(|d| d.is_dir());
+    lab.map_or_else(|| data.join("lab"), |d| d.join("results"))
+}
+
+/// Saves a lab result. Returns the file path.
 #[tauri::command]
 fn lab_save(webview: tauri::Webview, json: String) -> Result<String, String> {
     crate::only_from(&webview, &["lab"])?;
     serde_json::from_str::<serde_json::Value>(&json).map_err(|e| e.to_string())?;
-    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../labs/keyboard-lab/results");
+    let data = webview.app_handle().path().app_data_dir().map_err(|e| e.to_string())?;
+    let dir = lab_results(&std::env::current_exe().map_err(|e| e.to_string())?, data);
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let stamp = SystemTime::now().duration_since(UNIX_EPOCH).map_err(|e| e.to_string())?.as_secs();
     let path = dir.join(format!("{stamp}.json"));
@@ -884,4 +892,17 @@ fn main() {
         }
         _ => {}
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lab_results_stay_with_the_repository_or_the_app() {
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let data = PathBuf::from("data");
+        assert_eq!(lab_results(&repo.join("target/release/console-ui.exe"), data.clone()), repo.join("labs").join("keyboard-lab").join("results"));
+        assert_eq!(lab_results(Path::new("Z:/apps/Console UI/console-ui.exe"), data), Path::new("data").join("lab"));
+    }
 }

@@ -5,7 +5,7 @@
   "description": "Console UI desktop app (Tauri 2): builds the app and its NSIS installer",
   "scripts": {
     "dev": "tauri dev",
-    "build": "tauri build",
+    "build": "node build.mjs",
     "tauri": "tauri"
   },
   "devDependencies": {
