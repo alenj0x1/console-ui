@@ -24,18 +24,18 @@ const FEET = 0.915, SEAT = 0.125;
 // `way`: to the right or to the left; `size`: in parts of the biggest; `spin`:
 // turns per second; `with`: what it holds; `passes`: it never lingers.
 const CREW = [
-  { colour: "#4c8dff", finish: "vinyl", y: 0.29, small: 0.11, at: 0.17, way: 1, size: 1, spin: 0.012, yaw: 0.5 },
-  { colour: "#f0a83a", finish: "knit", y: 0.25, small: 0.1, at: 0.24, way: -1, size: 0.92, spin: -0.011, yaw: -0.5, with: "pad" },
-  { colour: "#e8709f", finish: "vinyl", y: 0.7, small: 0.55, at: 0.3, way: 1, size: 0.78, spin: 0.016, yaw: 0.7 },
-  { colour: "#3fb68b", finish: "knit", y: 0.66, small: 0.6, at: 0.13, way: -1, size: 0.82, spin: -0.015, yaw: -0.6 },
-  { colour: "#9b87f5", finish: "knit", y: 0.12, small: 0.12, at: 0.46, way: -1, size: 0.52, spin: 0.02, yaw: 0.4, passes: true },
-  { colour: "#ece8df", finish: "vinyl", y: 0.42, small: 0.3, at: 0.86, way: 1, size: 0.5, spin: -0.022, yaw: -0.8, passes: true },
+  { colour: "#4c8dff", finish: "vinyl", y: 0.4, small: 0.11, at: 0.17, way: 1, size: 1, spin: 0.012, yaw: 0.5 },
+  { colour: "#f0a83a", finish: "knit", y: 0.35, small: 0.1, at: 0.24, way: -1, size: 0.92, spin: -0.011, yaw: -0.5, with: "pad" },
+  { colour: "#e8709f", finish: "vinyl", y: 0.76, small: 0.55, at: 0.3, way: 1, size: 0.78, spin: 0.016, yaw: 0.7 },
+  { colour: "#3fb68b", finish: "knit", y: 0.72, small: 0.6, at: 0.13, way: -1, size: 0.82, spin: -0.015, yaw: -0.6 },
+  { colour: "#9b87f5", finish: "knit", y: 0.14, small: 0.12, at: 0.46, way: -1, size: 0.52, spin: 0.02, yaw: 0.4, passes: true },
+  { colour: "#ece8df", finish: "vinyl", y: 0.64, small: 0.3, at: 0.6, way: 1, size: 0.5, spin: -0.022, yaw: -0.8, passes: true },
 ];
 const TRIP_S = 84;
 const FACES = ["happy", "normal", "wow", "wink", "look", "grin"];
 // How much of them is left behind the title and behind the small text, so both
 // stay easy to read.
-const BEHIND = { dark: [0.25, 0.11], light: [0.13, 0.1] };
+const BEHIND = { dark: [0.25, 0.11], light: [0.11, 0.09] };
 
 // ---------- the ones in the sections ----------
 const FACE_OF = { pad: "fierce", popcorn: "happy", package: "happy", shield: "fierce", roller: "grin", wrench: "normal", pencil: "look", cursor: "normal" };
@@ -171,7 +171,7 @@ function along(p, out, side, w) {
   return ease(w - side + slow, w + out, (p - 0.88) / 0.12);
 }
 function floating(time) {
-  const { k, w, small } = calm, tall = small ? 235 : Math.min(430, Math.max(300, w * 0.27));
+  const { k, w, small } = calm, tall = small ? 235 : Math.min(430, Math.max(300, w * 0.27), Math.max(240, innerHeight * 0.44));
   return crew.map((c) => {
     const p = (((c.at + time / TRIP_S) % 1) + 1) % 1, middle = Math.max(0, 1 - Math.abs(p - 0.5) / 0.14);
     // Farther away behind the text.
