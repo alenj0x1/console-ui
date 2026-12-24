@@ -271,7 +271,7 @@ body.as-list .stage-cover { display: none; }
 .stage[hidden] { display: none; }
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .about { flex: none; margin: 0; padding: 1.25rem 1.5rem 1.5rem; font-size: 1.375rem; line-height: 1.6; }
-.stage:not([hidden]) + .about { box-shadow: inset 0 var(--line) 0 var(--ring); }
+.stage:not([hidden]) ~ .about { box-shadow: inset 0 var(--line) 0 var(--ring); }
 .about .now { display: block; margin-top: 0.75rem; color: color-mix(in srgb, var(--text) 75%, transparent); }
 .about .now:empty { display: none; }
 .cats { display: flex; flex-direction: column; gap: 0.5rem; }
@@ -684,3 +684,10 @@ body.music-stage .scrim {
 .high-contrast .switch:not(.on)::after { background: var(--text); }
 .high-contrast .choice { box-shadow: inset 0 0 0 var(--line) var(--ring); }
 .high-contrast .choice span.sel { background: var(--text); color: var(--bg); }
+
+/* The companion: a 3D character over the cards (companion/stage.js). */
+.companion { position: fixed; left: 0; top: 0; z-index: 3; pointer-events: none; visibility: hidden; transform-origin: 50% 91.5%; }
+.companion.shown { visibility: visible; }
+.companion canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Its contact with the card: only the half that falls on it. */
+.companion-shade { position: absolute; left: 22%; top: 87.5%; width: 56%; height: 9%; clip-path: inset(46% 0 0 0); background: radial-gradient(closest-side, rgba(12, 14, 20, 0.62), rgba(12, 14, 20, 0)); }

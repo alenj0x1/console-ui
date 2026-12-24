@@ -12,6 +12,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{SPI_GETHIGHCONTRAST, SystemPar
 use crate::startup;
 use crate::store::{Settings, Store};
 
+/// The home screen's companion: none, or the finish it wears.
+pub const COMPANIONS: [&str; 3] = ["none", "vinyl", "knit"];
 pub const ACCENTS: [&str; 6] = ["blue", "violet", "green", "amber", "pink", "ivory"];
 /// Buttons that can be reassigned (View and Menu stay: they open the home
 /// screen and the guide, the way back from anything).
@@ -104,6 +106,7 @@ pub struct Preferences {
     /// The interface language in use.
     pub language: &'static str,
     pub accent: String,
+    pub companion: String,
     pub text_size: u32,
     pub thick_focus: bool,
     pub high_contrast: bool,
@@ -143,6 +146,7 @@ impl Preferences {
         Self {
             language: crate::i18n::chosen(s),
             accent: s.accent.clone(),
+            companion: s.companion.clone(),
             text_size: s.text_size,
             thick_focus: s.thick_focus,
             high_contrast: s.high_contrast.unwrap_or_else(windows_high_contrast),
@@ -202,6 +206,10 @@ pub fn set_preference(app: AppHandle, webview: tauri::Webview, name: String, val
         "accent" => {
             let v = pick(&ACCENTS)?;
             store.update(|s| s.accent = v)?
+        }
+        "companion" => {
+            let v = pick(&COMPANIONS)?;
+            store.update(|s| s.companion = v)?
         }
         "text_size" => {
             let v = level("text_size", &value).ok_or("tamaño no válido")?;

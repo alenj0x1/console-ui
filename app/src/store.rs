@@ -53,6 +53,9 @@ pub struct Settings {
     /// One of prefs::ACCENTS.
     #[serde(default = "blue")]
     pub accent: String,
+    /// The home screen's companion, one of prefs::COMPANIONS.
+    #[serde(default = "none")]
+    pub companion: String,
     /// Home screen and guide text size, in percent (prefs::LEVELS).
     #[serde(default = "hundred", deserialize_with = "level::text_size")]
     pub text_size: u32,
@@ -171,6 +174,10 @@ fn list() -> String {
     "list".into()
 }
 
+fn none() -> String {
+    "none".into()
+}
+
 fn recent() -> String {
     "recent".into()
 }
@@ -199,6 +206,8 @@ mod level_tests {
     fn reads_old_names_and_numbers() {
         let s: Settings = serde_json::from_str(r#"{"cursor_speed":"fast","deadzone":"small","slowdown":"off","hold_time":"long","wall_dim":"some","scroll_speed":130}"#).unwrap();
         assert_eq!((s.cursor_speed, s.deadzone, s.slowdown, s.hold_time, s.wall_dim, s.scroll_speed), (140, 8, 0, 900, 25, 130));
+        // The companion is off until it is chosen, for settings saved before it too.
+        assert_eq!(s.companion, "none");
         let d = Settings::default();
         assert_eq!((d.cursor_speed, d.deadzone, d.slowdown, d.hold_time, d.wall_dim, d.text_size), (100, 12, 55, 600, 0, 100));
     }

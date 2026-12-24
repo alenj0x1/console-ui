@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 Changes waiting for the next version sit under **Unreleased** at the top (this section only exists while there are some, and the docs site doesn't show it); `scripts/release.py` turns it into the new version.
 
+## [Unreleased]
+
+### Added
+
+- Companion for the home screen, off until you choose it in Customize or in Settings › Appearance: a 3D robot, in vinyl or knit, that stands on your cards. Its eyes, lights, knees and shoes follow the main color, it reacts to what you do, and it moves away instead of covering text, covers or lyrics. It stops while the home screen is closed and stays still with Windows' animations turned off.
+
 ## [0.2.1] - 2026-12-22
 
 ### Fixed
