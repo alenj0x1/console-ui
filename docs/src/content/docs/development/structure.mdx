@@ -11,8 +11,9 @@ Console UI is a Rust workspace (edition 2024) with a desktop app built on Tauri 
 | `crates/padd` | A console host for the core alone (`padd.exe`), useful to try the core without the app |
 | `app` | The Tauri 2 app: tray, windows, settings, learned words, Home's data and the installer |
 | `labs` | Experiments with their data and notes (see [Labs](../labs/)) |
-| `tools` | Data builders (the keyboard's suggestion data) |
-| `scripts` | `release.py` (see [Releases](../releases/)) |
+| `tools` | Data builders (the keyboard's suggestion data) and the companion's engine and model (see [Companion](#companion)) |
+| `scripts` | `release.py` (see [Releases](../releases/)) and the website's scripts (`scripts/site`) |
+| `site` | The website, with the app's pages running on sample data |
 | `docs` | This site (Astro + Starlight) |
 
 ## The input core (`crates/padcore`)
@@ -47,7 +48,7 @@ Console UI is a Rust workspace (edition 2024) with a desktop app built on Tauri 
 | `src/admin.rs` | Administrator windows (UIPI) |
 | `src/welcome.rs` | The welcome practice |
 | `src/events.rs` | The diagnostic log |
-| `ui/` | The pages: `home`, `guide`, `keyboard`, `radial`, `welcome`, `notice`, `lab`, plus `theme.css`, `prefs.js`, `icons.js`, `previews.js`, `backgrounds.js`, `suggest.js`, `i18n.js` and the language catalogues in `i18n/`, the fonts and the suggestion data |
+| `ui/` | The pages: `home`, `guide`, `keyboard`, `radial`, `welcome`, `notice`, `lab`, plus `theme.css`, `prefs.js`, `icons.js`, `previews.js`, `backgrounds.js`, `companion.js` with `companion/`, `suggest.js`, `i18n.js` and the language catalogues in `i18n/`, the fonts and the suggestion data |
 | `nsis/` | Installer hooks (`hooks.nsh`) and the HidHide download script (`hidhide.ps1`) |
 | `tauri.conf.json` | App and installer configuration |
 
@@ -60,6 +61,21 @@ Every page loads `ui/i18n.js` first. It loads one catalogue per language from `u
 3. Add its table and its line in `CATALOGUES` in `app/src/i18n.rs`.
 
 `cargo test` checks that every catalogue has the same keys as Spanish, that no text is empty and that every key the pages use exists.
+
+## Companion
+
+`app/ui/companion.js` decides when the companion is on the home screen and only then loads `app/ui/companion/`: `stage.js` (where it stands, its jumps and the WebGL scene), `character.js` (the model and its movements), `face.js` (the expressions), `life.js` (what it does by itself), `engine.js` and `pilot.glb` (the model).
+
+`engine.js` is [three.js](https://threejs.org), cut down to what is used and shipped inside the app, so the pages load nothing from outside. Don't edit it: change `tools/companion/engine.js` and rebuild it.
+
+```sh
+cd tools/companion
+npm ci
+npm run build                    # app/ui/companion/engine.js
+npm run model -- model.glb       # app/ui/companion/pilot.glb, compressed
+```
+
+The website draws its companions with the same engine and model (`site/assets/companion.js`); their props are in `site/assets/companion/`.
 
 ## Suggestion data
 

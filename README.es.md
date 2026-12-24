@@ -26,6 +26,7 @@ Usa todo Windows desde el sillón con el control: un cursor asistido, un teclado
 - **Teclado en pantalla**: con Y (o al hacer clic en un campo de texto) se abre sobre cualquier app sin quitarle el foco, en el monitor donde está el cursor y sin tapar lo que se escribe. Cuadrícula QWERTY con ñ, tildes manteniendo el botón, símbolos, y un diseño de dos mitades como opción.
 - **Sugerencias**: completan la palabra y ponen la tilde (`esta` → `está`), usan la palabra anterior como contexto y predicen la siguiente. Aprenden de ti, se guardan cifradas con DPAPI y nunca en campos de contraseña. Español por defecto; el inglés se activa desde el teclado.
 - **Pantalla de Inicio**: mantén Menu para ver a pantalla completa tus juegos de Steam y Epic (con su arte oficial de fondo), tus apps fijadas con sus íconos reales y una pestaña Multimedia (tus apps de música y video y los sitios de streaming que agregues, con lo que suena primero). De fondo, una animación propia, un fondo de video de Wallpaper Engine o tus videos e imágenes. Al abrir un juego, el control pasa a él.
+- **Compañero**: un robot 3D opcional, de vinilo o tejido, que vive sobre las tarjetas de Inicio, lleva tu color de acento y juega solo cuando dejas el control.
 - **Ajustes**: una pestaña de Inicio para el idioma de la interfaz (español o inglés, al principio el de Windows), el color de acento, el tamaño del texto, los controles, el cursor, el teclado, el modo juego, abrir con Windows y la vibración.
 - **Modo juego**: cuando un juego pasa al frente (desde Inicio, Steam o cualquier otro lado), el control es suyo (dos vibraciones cortas), y el cursor vuelve cuando se cierra.
 - **Centro de control**: mantén View + Menu (los dos botones pequeños del centro del control: dos cuadritos y tres rayas), incluso en un juego, para ver tus ventanas abiertas y cambiar a una con A (un juego recibe el control; lo demás, el cursor), cerrar una con Y o manejar la música sin salir del juego; B vuelve. En el escritorio también se abre con un toque de View.
@@ -78,6 +79,7 @@ npm --prefix app ci && npm --prefix app run build   # instalador
 - `target/release/cursor-lab.exe`: el laboratorio del cursor.
 - `cargo test`: pruebas unitarias (curvas, almacenamiento cifrado).
 - `python -I tools/build_language_data.py`: regenera los datos de sugerencias (descarga fuentes fijadas y verificadas por hash).
+- `npm --prefix tools/companion ci && npm --prefix tools/companion run build`: regenera el motor 3D del compañero (`app/ui/companion/engine.js`).
 - `node labs/keyboard-lab/suggest_eval.js es`: calidad de las sugerencias sin conexión.
 - `python scripts/release.py X.Y.Z`: publica una versión (sube versiones, cierra la sección del changelog, hace commit y tag).
 - `node scripts/site/build-app.mjs && node scripts/site/serve.mjs`: el sitio en http://localhost:4600 con las pantallas de la app funcionando en vivo (`site/`).
@@ -89,7 +91,7 @@ npm --prefix app ci && npm --prefix app run build   # instalador
 | `crates/padd` | Núcleo en consola |
 | `app` | App Tauri 2: bandeja, teclado (`app/ui`), ajustes y palabras aprendidas |
 | `labs` | Experimentos con datos y notas |
-| `tools` | Generadores de datos |
+| `tools` | Generadores de datos, y el motor y el modelo del compañero |
 | `docs` | Sitio de documentación (inglés y español) |
 | `site` | Sitio web; `site/demo` corre las pantallas de la app con datos de ejemplo |
 | `scripts` | Scripts de versiones y del sitio |

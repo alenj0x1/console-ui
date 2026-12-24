@@ -11,8 +11,9 @@ Console UI es un workspace de Rust (edición 2024) con una app de escritorio hec
 | `crates/padd` | Un host de consola para el núcleo solo (`padd.exe`), útil para probar el núcleo sin la app |
 | `app` | La app de Tauri 2: bandeja, ventanas, ajustes, palabras aprendidas, los datos de Inicio y el instalador |
 | `labs` | Experimentos con sus datos y notas (ver [Laboratorios](../labs/)) |
-| `tools` | Generadores de datos (los datos de las sugerencias del teclado) |
-| `scripts` | `release.py` (ver [Versiones](../releases/)) |
+| `tools` | Generadores de datos (los datos de las sugerencias del teclado), y el motor y el modelo del compañero (ver [Compañero](#compañero)) |
+| `scripts` | `release.py` (ver [Versiones](../releases/)) y los scripts del sitio web (`scripts/site`) |
+| `site` | El sitio web, con las páginas de la app funcionando con datos de ejemplo |
 | `docs` | Este sitio (Astro + Starlight) |
 
 ## El núcleo de entrada (`crates/padcore`)
@@ -47,7 +48,7 @@ Console UI es un workspace de Rust (edición 2024) con una app de escritorio hec
 | `src/admin.rs` | Ventanas de administrador (UIPI) |
 | `src/welcome.rs` | La práctica de bienvenida |
 | `src/events.rs` | El registro de diagnóstico |
-| `ui/` | Las páginas: `home`, `guide`, `keyboard`, `radial`, `welcome`, `notice`, `lab`, más `theme.css`, `prefs.js`, `icons.js`, `previews.js`, `backgrounds.js`, `suggest.js`, `i18n.js` y los catálogos de idiomas en `i18n/`, las fuentes y los datos de las sugerencias |
+| `ui/` | Las páginas: `home`, `guide`, `keyboard`, `radial`, `welcome`, `notice`, `lab`, más `theme.css`, `prefs.js`, `icons.js`, `previews.js`, `backgrounds.js`, `companion.js` con `companion/`, `suggest.js`, `i18n.js` y los catálogos de idiomas en `i18n/`, las fuentes y los datos de las sugerencias |
 | `nsis/` | Los hooks del instalador (`hooks.nsh`) y el script que descarga HidHide (`hidhide.ps1`) |
 | `tauri.conf.json` | Configuración de la app y del instalador |
 
@@ -60,6 +61,21 @@ Cada página carga primero `ui/i18n.js`. Este carga un catálogo por idioma desd
 3. Agrega su tabla y su línea en `CATALOGUES` en `app/src/i18n.rs`.
 
 `cargo test` comprueba que cada catálogo tenga las mismas claves que el español, que ningún texto esté vacío y que exista cada clave que usan las páginas.
+
+## Compañero
+
+`app/ui/companion.js` decide cuándo está el compañero en Inicio y solo entonces carga `app/ui/companion/`: `stage.js` (dónde se para, sus saltos y la escena WebGL), `character.js` (el modelo y sus movimientos), `face.js` (las expresiones), `life.js` (lo que hace solo), `engine.js` y `pilot.glb` (el modelo).
+
+`engine.js` es [three.js](https://threejs.org), reducido a lo que se usa e incluido en la app, así que las páginas no cargan nada de afuera. No lo edites: cambia `tools/companion/engine.js` y vuelve a generarlo.
+
+```sh
+cd tools/companion
+npm ci
+npm run build                    # app/ui/companion/engine.js
+npm run model -- model.glb       # app/ui/companion/pilot.glb, comprimido
+```
+
+El sitio web dibuja a sus compañeros con el mismo motor y modelo (`site/assets/companion.js`); sus objetos están en `site/assets/companion/`.
 
 ## Datos de las sugerencias
 

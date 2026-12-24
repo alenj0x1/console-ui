@@ -5,7 +5,7 @@ description: Cómo se numera y se publica una versión con scripts/release.py.
 
 import { Steps } from "@astrojs/starlight/components";
 
-Console UI usa [versionado semántico](https://semver.org/lang/es/): `mayor.menor.parche`. La versión vive en `Cargo.toml` (`[workspace.package]`) y en `app/tauri.conf.json`; `scripts/release.py` cambia las dos a la vez. Cada versión es una etiqueta anotada `vX.Y.Z`.
+Console UI usa [versionado semántico](https://semver.org/lang/es/): `mayor.menor.parche`. La versión vive en `Cargo.toml` (`[workspace.package]`) y en `app/tauri.conf.json`; `scripts/release.py` cambia las dos a la vez, y la versión que muestra el sitio web. Cada versión es una etiqueta anotada `vX.Y.Z`.
 
 | Sube | Cuando, desde la última versión, hay… |
 |---|---|
@@ -34,7 +34,7 @@ Console UI usa [versionado semántico](https://semver.org/lang/es/): `mayor.meno
 
    `--dry-run` solo muestra el cambio y las notas. La ejecución real:
 
-   - pone la versión en `Cargo.toml` y `app/tauri.conf.json` y actualiza `Cargo.lock`;
+   - pone la versión en `Cargo.toml` y `app/tauri.conf.json` y en el sitio web (`site/index.html`), y actualiza `Cargo.lock`;
    - convierte **Unreleased** y **Sin publicar** en `## [0.1.0] - <fecha>` en los dos registros de cambios y agrega el enlace de la versión (una comparación con la versión anterior, o la etiqueta para la primera);
    - hace el commit `chore(release): 0.1.0` y crea la etiqueta anotada `v0.1.0`, cuyo mensaje son las notas en inglés seguidas de las en español.
 
