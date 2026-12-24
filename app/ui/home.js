@@ -303,6 +303,16 @@ function syncMotion() {
   const id = wallCanvas.dataset.id;
   if (visible(wallCanvas) && Backgrounds.running() !== id) Backgrounds.start(id, wallCanvas);
   else if (!visible(wallCanvas)) Backgrounds.stop();
+  syncCompanion();
+}
+
+// The companion stands on Inicio's cards and, in Ajustes, next to its own
+// option. High contrast takes it away, like everything that only decorates.
+function syncCompanion() {
+  const p = Prefs.get();
+  const settings = state.tab === "settings";
+  const there = active && p && p.companion !== "none" && !p.high_contrast && !state.sheet && (!settings || !companionStage.hidden);
+  Companion.sync(there ? { finish: p.companion, preview: settings ? companionStage : null } : null);
 }
 
 // The cover's two main colours (the most colourful one and the next most
@@ -1034,6 +1044,7 @@ const CATEGORIES = [
       { kind: "range", name: t("settings.text_size"), pref: "text_size", desc: t("settings.text_size.desc") },
       { kind: "toggle", name: t("settings.thick_focus"), pref: "thick_focus", desc: t("settings.thick_focus.desc") },
       { kind: "link", name: t("settings.wallpaper"), value: state.wallpaper?.title ?? t("settings.plain"), run: openWalls, desc: t("settings.wallpaper.desc") },
+      Prefs.get()?.high_contrast ? null : { kind: "choice", name: t("settings.companion"), pref: "companion", options: [["none", t("settings.companion.none")], ["vinyl", t("settings.companion.vinyl")], ["knit", t("settings.companion.knit")]], desc: t("settings.companion.desc") },
       { kind: "toggle", name: t("settings.music_lyrics"), pref: "music_lyrics", desc: t("settings.music_lyrics.desc") },
       { kind: "toggle", name: t("settings.game_art"), pref: "game_art", desc: t("settings.game_art.desc") },
       { kind: "choice", name: t("settings.library_view"), pref: "library_view", options: [["banners", t("settings.library_view.banners")], ["covers", t("settings.library_view.covers")], ["grid", t("settings.library_view.grid")], ["list", t("settings.library_view.list")]], desc: t("settings.library_view.desc") },
@@ -1206,7 +1217,8 @@ function openSub(name) {
 // when the screen redraws; it only changes when the option or value does.
 const stage = el("div", { className: "stage" }, el("canvas"));
 const about = el("p", { className: "about" }, el("span", { className: "desc" }), el("span", { className: "now" }));
-const card = el("section", { className: "preview-card" }, stage, about);
+const companionStage = el("div", { className: "stage", hidden: true });
+const card = el("section", { className: "preview-card" }, stage, companionStage, about);
 Previews.mount(stage.firstChild);
 let shown = { id: "", value: undefined };
 
@@ -1216,6 +1228,11 @@ function showPreview(row) {
   const id = row?.pref;
   const has = !!id && Previews.has(id);
   stage.hidden = !has;
+  const hidden = id !== "companion" || p.companion === "none";
+  if (companionStage.hidden !== hidden) {
+    companionStage.hidden = hidden;
+    syncCompanion();
+  }
   // Lists opened from a row (languages, buttons) have nothing to explain.
   card.hidden = !row?.desc && !has;
   if (!has) {
@@ -1308,6 +1325,7 @@ function quickRows() {
   return [
     { kind: "link", name: t("settings.wallpaper"), value: state.wallpaper?.title ?? t("settings.plain"), run: quickWalls, about: t("quick.wallpaper") },
     p.high_contrast ? null : { kind: "swatch", name: t("settings.accent"), pref: "accent", options: Object.keys(Prefs.ACCENTS), about: t("quick.accent") },
+    p.high_contrast ? null : { kind: "choice", name: t("settings.companion"), pref: "companion", options: [["none", t("settings.companion.none")], ["vinyl", t("settings.companion.vinyl")], ["knit", t("settings.companion.knit")]], about: t("settings.companion.desc") },
     { kind: "range", name: t("quick.wall_dim"), pref: "wall_dim", about: t("quick.wall_dim.about") },
     { kind: "choice", name: t("settings.library_view"), pref: "library_view", options: [["banners", t("settings.library_view.banners")], ["covers", t("settings.library_view.covers")], ["grid", t("settings.library_view.grid")], ["list", t("settings.library_view.list")]], about: t("quick.library_view") },
     { kind: "choice", name: t("quick.game_order"), pref: "game_order", options: [["recent", t("quick.game_order.recent")], ["az", "A–Z"]], about: t("quick.game_order.about") },
@@ -2679,7 +2697,10 @@ tick();
 setInterval(tick, CLOCK_EVERY_MS);
 I18n.watch(tick);
 
-invoke("current_mode").then((m) => (active = m === "home"));
+invoke("current_mode").then((m) => {
+  active = m === "home";
+  syncMotion();
+});
 invoke("volume_get").then((v) => (state.volume = v));
 invoke("media_now").then((m) => {
   state.media = m;

@@ -4,5 +4,6 @@
 *.tmp
 /labs/hidhide-lab/installer/
 /app/node_modules/
+/tools/companion/node_modules/
 /site/app/
 /site/docs/

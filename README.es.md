@@ -97,6 +97,7 @@ npm --prefix app ci && npm --prefix app run build   # instalador
 ## Créditos
 
 - [Tauri](https://tauri.app) (MIT / Apache-2.0), [egui/eframe](https://github.com/emilk/egui) para el laboratorio del cursor (MIT / Apache-2.0), [windows-rs](https://github.com/microsoft/windows-rs) (MIT / Apache-2.0).
+- [three.js](https://threejs.org) (MIT) dibuja al compañero (`app/ui/companion`).
 - Fuentes [Figtree](https://github.com/erikdkennedy/figtree) y [DM Mono](https://github.com/googlefonts/dm-mono), SIL Open Font License 1.1 (`app/ui/fonts`).
 - Listas de palabras derivadas de [FrequencyWords](https://github.com/hermitdave/FrequencyWords) de Hermit Dave (OpenSubtitles 2018), CC BY-SA 4.0. Pares de palabras calculados con frases de [Tatoeba](https://tatoeba.org), CC BY 2.0 FR. Detalle en `app/ui/data/LICENSE-data.txt`.
 - Arte de juegos en el sitio y en las capturas: arte oficial de biblioteca de Steam de Hollow Knight, Hollow Knight: Silksong, Cyberpunk 2077, Muse Dash y Little Nightmares II; pertenece a sus dueños.

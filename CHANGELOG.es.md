@@ -6,6 +6,12 @@ Aquí se documentan los cambios importantes del proyecto. El formato sigue [Keep
 
 Los cambios que esperan la próxima versión van en **Sin publicar**, arriba (esa sección solo existe mientras haya alguno y el sitio de documentación no la muestra); `scripts/release.py` la convierte en la versión nueva.
 
+## [Sin publicar]
+
+### Agregado
+
+- Compañero para Inicio, apagado hasta que lo elijas en Personalizar o en Ajustes › Apariencia: un robot 3D, en vinilo o tejido, que se para sobre tus tarjetas. Sus ojos, luces, rodillas y zapatos siguen el color principal, reacciona a lo que haces y se aparta para no tapar textos, carátulas ni letras. Se detiene mientras Inicio está cerrado y se queda quieto si las animaciones de Windows están apagadas.
+
 ## [0.2.1] - 2026-12-22
 
 ### Corregido

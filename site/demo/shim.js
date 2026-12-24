@@ -58,7 +58,7 @@
   };
 
   const prefs = {
-    accent: "blue", text_size: 100, thick_focus: false, high_contrast: false, game_art: true,
+    accent: "blue", companion: "none", text_size: 100, thick_focus: false, high_contrast: false, game_art: true,
     keyboard_layout: "grid", suggestions: true, learn: true, languages: ["es"], available_languages: ["es", "en"],
     auto_game: true, rumble: true, start_with_windows: true, settings_view: "list", library_view: "banners",
     trailer_sound: false, music_online: true, music_lyrics: false, wall_dim: 0, game_order: "recent",
