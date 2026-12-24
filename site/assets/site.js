@@ -29,6 +29,7 @@
     "cloud-off": '<path d="M9.58 5.548c.24 -.11 .492 -.207 .752 -.286c1.88 -.572 3.956 -.193 5.444 1c1.488 1.19 2.162 3.007 1.77 4.769h.99c1.913 0 3.464 1.56 3.464 3.486c0 .957 -.383 1.824 -1.003 2.454m-2.997 1.033h-11.343c-2.572 -.004 -4.657 -2.011 -4.657 -4.487c0 -2.475 2.085 -4.482 4.657 -4.482c.13 -.582 .37 -1.128 .7 -1.62"/><path d="M3 3l18 18"/>',
     shield: '<path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3"/>',
     "eye-off": '<path d="M10.585 10.587a2 2 0 0 0 2.829 2.828"/><path d="M16.681 16.673a8.717 8.717 0 0 1 -4.681 1.327c-3.6 0 -6.6 -2 -9 -6c1.272 -2.12 2.712 -3.678 4.32 -4.674m2.86 -1.146a9.055 9.055 0 0 1 1.82 -.18c3.6 0 6.6 2 9 6c-.666 1.11 -1.379 2.067 -2.138 2.87"/><path d="M3 3l18 18"/>',
+    robot: '<path d="M6 4m0 2a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2z"/><path d="M12 2v2"/><path d="M9 12v9"/><path d="M15 12v9"/><path d="M5 16l4 -2"/><path d="M15 14l4 2"/><path d="M9 18h6"/><path d="M10 8v.01"/><path d="M14 8v.01"/>',
     "pointer-fill": '<path fill="currentColor" d="M5 3l14 8l-6 1.6l-3 6.4z"/>',
   });
   function paintIcons(scope = document) {
@@ -256,6 +257,8 @@
   function syncControls(p) {
     Object.assign(prefs, p);
     $$("[data-accents] button").forEach((b) => b.classList.toggle("on", b.dataset.value === prefs.accent));
+    root.dataset.accent = ACCENTS[prefs.accent] ?? prefs.accent;
+    document.dispatchEvent(new Event("cui:accent"));
     $$("[data-pref-seg]").forEach((seg) => $$("button", seg).forEach((b) => b.classList.toggle("on", b.dataset.value === String(prefs[seg.dataset.prefSeg]))));
     $$("[data-pref-switch]").forEach((s) => s.setAttribute("aria-checked", String(!!prefs[s.dataset.prefSwitch])));
   }

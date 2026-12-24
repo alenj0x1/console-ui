@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CHANGELOGS = {"en": (ROOT / "CHANGELOG.md", "Unreleased"), "es": (ROOT / "CHANGELOG.es.md", "Sin publicar")}
 CARGO = ROOT / "Cargo.toml"
 TAURI = ROOT / "app" / "tauri.conf.json"
+SITE = ROOT / "site" / "index.html"
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
 
 
@@ -99,6 +100,8 @@ def main() -> None:
     tauri = json.loads(TAURI.read_text(encoding="utf-8"))
     tauri["version"] = version
     changes[TAURI] = json.dumps(tauri, indent=2, ensure_ascii=False) + "\n"
+
+    changes[SITE] = re.sub(r"(data-version>v)[^<]+(<)", rf"\g<1>{version}\g<2>", SITE.read_text(encoding="utf-8"), count=1)
 
     message = f"v{version}\n\n{notes['en']}\n\n---\n\n{notes['es']}\n"
     if args.dry_run:
