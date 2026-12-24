@@ -153,13 +153,15 @@
             <li><i data-ic="check"></i><span data-l="es">Español e inglés, ñ, tildes al mantener y una distribución en dos mitades.</span><span data-l="en">Spanish and English, ñ, accents on hold and a two-halves layout.</span></li>
           </ul>
         </div>
-        <div class="demo stage-kb perch" data-companion="pencil" data-demo="keyboard" tabindex="0" aria-label="Teclado de Console UI, en vivo">
+        <div class="demo stage-kb" data-demo="keyboard" tabindex="0" aria-label="Teclado de Console UI, en vivo">
           <div class="scene">
             <div class="fake-app">
               <div class="fake-bar"><i data-ic="search"></i><span class="typed" data-typed></span><i class="caret"></i></div>
               <div class="fake-lines"><span></span><span></span><span></span></div>
             </div>
-            <div class="kb-frame"><iframe data-frame="keyboard" src="app/keyboard.html" title="Teclado" loading="lazy"></iframe></div>
+            <div class="kb-seat perch" data-companion="keys">
+              <div class="kb-frame"><iframe data-frame="keyboard" src="app/keyboard.html" title="Teclado" loading="lazy"></iframe></div>
+            </div>
           </div>
           <div class="pad-strip compact" data-pad-strip>
             <div class="dpad">
@@ -194,7 +196,7 @@
             <li data-b><i data-ic="check"></i><span data-l="es">Mantener {View} abre un menú rápido con teclado, captura, escritorio, cerrar ventana e Inicio.</span><span data-l="en">Holding {View} opens a quick menu with keyboard, snip, desktop, close window and home.</span></li>
           </ul>
         </div>
-        <div class="card preview perch" data-companion="cursor" data-preview>
+        <div class="card preview perch at-left" data-companion="cursor" data-preview>
           <div class="seg wide" role="tablist" data-preview-options>
             <button type="button" data-option="slowdown" class="on"><span data-l="es">Ayuda para apuntar</span><span data-l="en">Aim assist</span></button>
             <button type="button" data-option="cursor_speed"><span data-l="es">Velocidad</span><span data-l="en">Speed</span></button>
@@ -238,7 +240,7 @@
             <li><i data-ic="check"></i><span data-l="es">La batería del control junto a la hora, y un aviso cuando se está acabando.</span><span data-l="en">The controller's battery next to the clock, and a notice when it runs low.</span></li>
           </ul>
         </div>
-        <div class="demo stage-guide perch" data-companion="pad" data-demo="guide" tabindex="0" aria-label="Centro de control de Console UI, en vivo">
+        <div class="demo stage-guide perch at-left" data-companion="pad" data-demo="guide" tabindex="0" aria-label="Centro de control de Console UI, en vivo">
           <div class="tv small">
             <div class="screen game-bg"><iframe data-frame="guide" src="app/guide.html" title="Centro de control" loading="lazy"></iframe></div>
           </div>
@@ -264,10 +266,10 @@
 
     <!-- The controller, button by button -->
     <section class="block" id="controles">
-      <div class="wrap">
+      <div class="wrap turned">
         <h2><span data-l="es">Cada botón, <em>en su lugar</em></span><span data-l="en">Every button, <em>in its place</em></span></h2>
         <p class="sub"><span data-l="es">El mismo control hace lo justo en cada momento. Elige dónde estás y mira qué hace cada botón.</span><span data-l="en">The same controller does the right thing at each moment. Pick where you are and see what each button does.</span></p>
-        <div class="card pad-map perch" data-companion="wrench" data-pad-map>
+        <div class="card pad-map perch at-left" data-companion="wrench" data-pad-map>
           <div class="seg wide" role="tablist" data-pad-modes>
             <button type="button" data-mode="cursor" class="on"><i data-ic="pointer"></i><span data-l="es">Escritorio</span><span data-l="en">Desktop</span></button>
             <button type="button" data-mode="keyboard"><i data-ic="keyboard"></i><span data-l="es">Teclado</span><span data-l="en">Keyboard</span></button>
@@ -328,7 +330,7 @@
       <div class="wrap">
         <h2><span data-l="es">Tu PC sigue <em>siendo tuya</em></span><span data-l="en">Your PC stays <em>yours</em></span></h2>
         <p class="sub"><span data-l="es">Funciona sin cuenta, sin permisos de administrador y sin enviar lo que escribes a ningún lado.</span><span data-l="en">It works without an account, without administrator rights and without sending what you type anywhere.</span></p>
-        <div class="features four perch" data-companion="shield">
+        <div class="features four perch at-mid" data-companion="shield">
           <article class="card feat"><i data-ic="lock"></i><h3><span data-l="es">Palabras cifradas</span><span data-l="en">Encrypted words</span></h3><p><span data-l="es">Lo que el teclado aprende se guarda cifrado con tu cuenta de Windows, y nunca en campos de contraseña, consolas o escritorios remotos.</span><span data-l="en">What the keyboard learns is stored encrypted with your Windows account, and never from password fields, consoles or remote desktops.</span></p></article>
           <article class="card feat"><i data-ic="cloud-off"></i><h3><span data-l="es">Internet solo si quieres</span><span data-l="en">Internet only if you want</span></h3><p><span data-l="es">Carátulas y letras mandan solo el título y el artista de la canción, y se apagan con una opción.</span><span data-l="en">Covers and lyrics send only the song's title and artist, and one option turns them off.</span></p></article>
           <article class="card feat"><i data-ic="shield"></i><h3><span data-l="es">Sin permisos de más</span><span data-l="en">No extra rights</span></h3><p data-b><span data-l="es">Se instala para tu usuario. Si una ventana de administrador bloquea el control, te avisa y {B} te devuelve al escritorio.</span><span data-l="en">It installs for your user only. If an administrator window blocks the controller, it tells you and {B} takes you back.</span></p></article>
@@ -339,10 +341,10 @@
 
     <!-- Install -->
     <section class="block" id="instalar">
-      <div class="wrap">
+      <div class="wrap turned">
         <h2><span data-l="es">Listo en <em>un minuto</em></span><span data-l="en">Ready in <em>a minute</em></span></h2>
         <p class="sub"><span data-l="es">Un instalador para tu usuario, en español o inglés según tu Windows.</span><span data-l="en">One installer for your user, in Spanish or English following Windows.</span></p>
-        <div class="install perch" data-companion="package">
+        <div class="install perch at-left" data-companion="package">
           <ol class="steps">
             <li class="card step"><span class="num">1</span><h3><span data-l="es">Descarga el instalador</span><span data-l="en">Download the installer</span></h3><p><span data-l="es">Desde la última versión en GitHub.</span><span data-l="en">From the latest release on GitHub.</span></p></li>
             <li class="card step"><span class="num">2</span><h3><span data-l="es">Instálalo</span><span data-l="en">Install it</span></h3><p><span data-l="es">Sin administrador. Si no tienes HidHide, una casilla lo ofrece y comprueba su firma.</span><span data-l="en">No administrator needed. If HidHide is missing, a check box offers it and verifies its signature.</span></p></li>

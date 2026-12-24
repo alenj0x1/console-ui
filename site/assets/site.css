@@ -150,7 +150,18 @@ i[data-ic] svg { width: 100%; height: 100%; display: block; }
 /* The companion that stands on the edge of a card, and the room it needs. */
 .perch { --tall: 270px; position: relative; }
 .split > .perch { margin-top: 84px; }
-.companion { position: absolute; z-index: 1; right: 0; top: calc(var(--tall) * var(--feet) * -1); height: var(--tall); aspect-ratio: 0.8; pointer-events: none; }
+/* --at: its middle, along the edge. Its canvas is wider than it is, for what
+   it holds. */
+.perch { --at: calc(100% - var(--tall) * 0.4); }
+.perch.at-left { --at: calc(var(--tall) * 0.4); }
+.perch.at-mid { --at: 62%; }
+.companion { position: absolute; z-index: 1; left: calc(var(--at) - var(--tall) * 0.6); top: calc(var(--sit, 0px) - var(--tall) * var(--feet)); height: var(--tall); aspect-ratio: 1.2; pointer-events: none; }
+.block { overflow-x: clip; }
+/* It stands at the left, so the title goes to the other side. */
+@media (min-width: 941px) {
+  .turned > h2, .turned > .sub { margin-left: auto; text-align: right; }
+  .sub:has(+ .at-mid) { max-width: 46%; }
+}
 
 /* The TV and the app inside it: the page is 1920 × 1080 and scaled down. */
 .demo { margin-top: 48px; outline: none; }
@@ -249,7 +260,10 @@ i[data-ic] svg { width: 100%; height: 100%; display: block; }
 .fake-lines span { height: 10px; border-radius: 5px; background: var(--surface-hover); }
 .fake-lines span:nth-child(2) { width: 78%; }
 .fake-lines span:nth-child(3) { width: 56%; }
-.kb-frame { position: relative; margin: 18px auto 0; width: 100%; aspect-ratio: 800 / 390; overflow: hidden; }
+/* The one that types sits on the keyboard's own keys, under its suggestions. */
+.kb-seat { container-type: inline-size; margin-top: 18px; --at: 50%; }
+.kb-seat > .companion { --tall: clamp(170px, 50cqw, 290px); --sit: 13cqw; }
+.kb-frame { position: relative; margin: 0 auto; width: 100%; aspect-ratio: 800 / 390; overflow: hidden; }
 .kb-frame iframe { position: absolute; left: 0; top: 0; width: 800px; height: 390px; border: 0; transform-origin: 0 0; transform: scale(var(--k, 0.6)); }
 
 /* Option previews from the app's settings. */
@@ -332,6 +346,7 @@ i[data-ic] svg { width: 100%; height: 100%; display: block; }
   .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .split { grid-template-columns: minmax(0, 1fr); gap: 36px; }
   .split.reverse .split-text { order: 0; }
+  .split > .perch { margin-top: 200px; }
   .features.four, .tweaks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .install { grid-template-columns: minmax(0, 1fr); }
   .pad-board { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -340,6 +355,8 @@ i[data-ic] svg { width: 100%; height: 100%; display: block; }
 /* No room beside the text: the companion stands under it. */
 @media (max-width: 940px) {
   .perch, .split > .perch { --tall: 210px; margin-top: 164px; }
+  .kb-seat { margin-top: 18px; }
+  .perch.at-mid { --at: 50%; }
 }
 @media (max-width: 680px) {
   body { font-size: 16px; }

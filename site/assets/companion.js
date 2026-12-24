@@ -16,6 +16,10 @@ const load = (path) => new GLTFLoader().loadAsync(new URL(path, import.meta.url)
 // In parts of a tile's height: where the feet are, and how much lower it goes
 // to sit on an edge.
 const FEET = 0.915, SEAT = 0.125;
+// Width of a tile, in parts of its height, for the ones in the sections: room
+// for an arm and what it holds. And the empty edge around every tile, so no
+// companion shows a line of the one beside it.
+const WIDE = 1.2, GAP = 4;
 
 // ---------- the ones in the hero ----------
 // Each crosses at its own height and distance, stays a while at each side and
@@ -28,8 +32,8 @@ const CREW = [
   { colour: "#f0a83a", finish: "knit", y: 0.35, small: 0.1, at: 0.24, way: -1, size: 0.92, spin: -0.011, yaw: -0.5, with: "pad" },
   { colour: "#e8709f", finish: "vinyl", y: 0.76, small: 0.55, at: 0.3, way: 1, size: 0.78, spin: 0.016, yaw: 0.7 },
   { colour: "#3fb68b", finish: "knit", y: 0.72, small: 0.6, at: 0.13, way: -1, size: 0.82, spin: -0.015, yaw: -0.6 },
-  { colour: "#9b87f5", finish: "knit", y: 0.14, small: 0.12, at: 0.46, way: -1, size: 0.52, spin: 0.02, yaw: 0.4, passes: true },
-  { colour: "#ece8df", finish: "vinyl", y: 0.64, small: 0.3, at: 0.6, way: 1, size: 0.5, spin: -0.022, yaw: -0.8, passes: true },
+  { colour: "#9b87f5", finish: "knit", y: 0.14, small: 0.12, at: 0.46, way: -1, size: 0.6, spin: 0.02, yaw: 0.4, passes: true },
+  { colour: "#ece8df", finish: "vinyl", y: 0.64, small: 0.3, at: 0.6, way: 1, size: 0.58, spin: -0.022, yaw: -0.8, passes: true },
 ];
 const TRIP_S = 84;
 const FACES = ["happy", "normal", "wow", "wink", "look", "grin"];
@@ -38,7 +42,7 @@ const FACES = ["happy", "normal", "wow", "wink", "look", "grin"];
 const BEHIND = { dark: [0.25, 0.11], light: [0.11, 0.09] };
 
 // ---------- the ones in the sections ----------
-const FACE_OF = { pad: "fierce", popcorn: "happy", package: "happy", shield: "fierce", roller: "grin", wrench: "normal", pencil: "look", cursor: "normal" };
+const FACE_OF = { pad: "fierce", popcorn: "happy", package: "happy", shield: "fierce", roller: "grin", wrench: "normal", keys: "look", cursor: "normal" };
 
 const canvas = document.createElement("canvas");
 const gl = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "low-power" });
@@ -93,11 +97,20 @@ function pose({ action, prop, time, face, finish, colour, turn }) {
 // Draws every companion on screen: first all of them in the shared canvas,
 // side by side, and then each one in its place.
 function draw(list) {
-  const h = Math.ceil(Math.max(...list.map((c) => c.pixels))), w = Math.ceil(h * RATIO), across = Math.min(list.length, 4);
-  const wide = w * across, high = h * Math.ceil(list.length / across);
+  const h = Math.ceil(Math.max(...list.map((c) => c.pixels))), w = Math.ceil(h * WIDE), across = Math.min(list.length, 4);
+  const wide = (w + GAP) * across + GAP, high = (h + GAP) * Math.ceil(list.length / across) + GAP;
   if (canvas.width < wide || canvas.height < high) gl.setSize(Math.max(canvas.width, wide), Math.max(canvas.height, high), false);
+  // This canvas is never shown, so nobody empties it: what was drawn before
+  // would stay around the tiles.
+  gl.setScissorTest(false);
+  gl.clear();
+  gl.setScissorTest(true);
   list.forEach((c, i) => {
-    const x = (i % across) * w, y = Math.floor(i / across) * h, th = Math.round(c.pixels), tw = Math.round(th * RATIO);
+    const x = GAP + (i % across) * (w + GAP), y = GAP + Math.floor(i / across) * (h + GAP), th = Math.round(c.pixels), tw = Math.round(th * c.ratio);
+    if (camera.aspect !== c.ratio) {
+      camera.aspect = c.ratio;
+      camera.updateProjectionMatrix();
+    }
     gl.setViewport(x, y, tw, th);
     gl.setScissor(x, y, tw, th);
     pose(c);
@@ -117,7 +130,7 @@ let heroSeen = false, ticking = 0, last = 0, clock = 0;
 // ---------- hero ----------
 const hero = document.querySelector("[data-crew]");
 const space = hero.getContext("2d");
-const crew = CREW.map((c, i) => ({ ...c, seed: i, colour: new Color(c.colour) }));
+const crew = CREW.map((c, i) => ({ ...c, ratio: RATIO, seed: i, colour: new Color(c.colour) }));
 Promise.all(crew.map(async (c) => {
   const p = await prop(c.with ?? "float");
   Object.assign(c, { prop: p, action: p.action });
@@ -171,7 +184,7 @@ function along(p, out, side, w) {
   return ease(w - side + slow, w + out, (p - 0.88) / 0.12);
 }
 function floating(time) {
-  const { k, w, small } = calm, tall = small ? 235 : Math.min(430, Math.max(300, w * 0.27), Math.max(240, innerHeight * 0.44));
+  const { k, w, small } = calm, tall = small ? 180 : Math.min(322, Math.max(225, w * 0.2), Math.max(180, innerHeight * 0.33));
   return crew.map((c) => {
     const p = (((c.at + time / TRIP_S) % 1) + 1) % 1, middle = Math.max(0, 1 - Math.abs(p - 0.5) / 0.14);
     // Farther away behind the text.
@@ -202,10 +215,26 @@ const helpers = [...document.querySelectorAll("[data-companion]")].map((place, i
   const el = Object.assign(document.createElement("canvas"), { className: "companion" });
   el.setAttribute("aria-hidden", "true");
   const name = place.dataset.companion;
-  el.style.setProperty("--feet", name === "pad" ? FEET - SEAT : FEET);
+  el.style.setProperty("--feet", name === "pad" || name === "keys" ? FEET - SEAT : FEET);
   place.prepend(el);
-  return { el, name, seed: i, to: el.getContext("2d"), yaw: 0, near: false, seen: false, finish: i % 2 ? "vinyl" : "knit" };
+  return { el, name, place, ratio: WIDE, seed: i, to: el.getContext("2d"), yaw: 0, near: false, seen: false, finish: i % 2 ? "vinyl" : "knit" };
 });
+// The one on the keyboard presses eight keys in two seconds and looks up at
+// what it wrote; the page shows each letter (site.js). While the visitor is
+// the one typing, it watches.
+const KEY_S = 0.25, KEYS = 8, WATCHES_AT = 2.8;
+function types(c, dt) {
+  const theirs = !!c.place.closest(".driving, .theirs"), length = c.action.getClip().duration;
+  if (theirs || still.matches) {
+    if (theirs) c.key = null;
+    c.at = WATCHES_AT;
+  } else c.at = ((c.at ?? WATCHES_AT) + dt) % length;
+  c.time = c.at;
+  if (c.at > KEYS * KEY_S && c.at < 3.5 && c.face !== "asleep") c.face = "happy";
+  if (theirs || still.matches) return;
+  const key = c.at > length - KEY_S ? -1 : Math.min(KEYS - 1, Math.floor(c.at / KEY_S));
+  if (key !== c.key) document.dispatchEvent(new CustomEvent("cui:key", { detail: (c.key = key) }));
+}
 function busy(time, dt) {
   const list = [];
   for (const c of helpers) {
@@ -218,6 +247,7 @@ function busy(time, dt) {
     c.time = time;
     c.colour = colour;
     c.face = blinks(time, c.seed) ? "asleep" : FACE_OF[c.name];
+    if (c.name === "keys") types(c, dt);
     c.turn = [0, c.yaw, 0];
     c.paste = (from, [sx, sy, sw, sh]) => {
       if (c.el.width !== sw || c.el.height !== sh) Object.assign(c.el, { width: sw, height: sh });
