@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 Changes waiting for the next version sit under **Unreleased** at the top (this section only exists while there are some, and the docs site doesn't show it); `scripts/release.py` turns it into the new version.
 
-## [Unreleased]
+## [0.3.0] - 2026-12-24
 
 ### Added
 
@@ -97,3 +97,4 @@ Changes waiting for the next version sit under **Unreleased** at the top (this s
 [0.1.0]: https://github.com/alenj0x1/console-ui/releases/tag/v0.1.0
 [0.2.0]: https://github.com/alenj0x1/console-ui/compare/v0.1.0...v0.2.0
 [0.2.1]: https://github.com/alenj0x1/console-ui/compare/v0.2.0...v0.2.1
+[0.3.0]: https://github.com/alenj0x1/console-ui/compare/v0.2.1...v0.3.0

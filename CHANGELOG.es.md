@@ -6,7 +6,7 @@ Aquí se documentan los cambios importantes del proyecto. El formato sigue [Keep
 
 Los cambios que esperan la próxima versión van en **Sin publicar**, arriba (esa sección solo existe mientras haya alguno y el sitio de documentación no la muestra); `scripts/release.py` la convierte en la versión nueva.
 
-## [Sin publicar]
+## [0.3.0] - 2026-12-24
 
 ### Agregado
 
@@ -97,3 +97,4 @@ Los cambios que esperan la próxima versión van en **Sin publicar**, arriba (es
 [0.1.0]: https://github.com/alenj0x1/console-ui/releases/tag/v0.1.0
 [0.2.0]: https://github.com/alenj0x1/console-ui/compare/v0.1.0...v0.2.0
 [0.2.1]: https://github.com/alenj0x1/console-ui/compare/v0.2.0...v0.2.1
+[0.3.0]: https://github.com/alenj0x1/console-ui/compare/v0.2.1...v0.3.0
