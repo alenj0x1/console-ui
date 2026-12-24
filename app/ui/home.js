@@ -312,7 +312,7 @@ function syncCompanion() {
   const p = Prefs.get();
   const settings = state.tab === "settings";
   const there = active && p && p.companion !== "none" && !p.high_contrast && !state.sheet && (!settings || !companionStage.hidden);
-  Companion.sync(there ? { finish: p.companion, preview: settings ? companionStage : null } : null);
+  Companion.sync(there ? { finish: p.companion, preview: settings ? companionStage : null, music: state.media.playing } : null);
 }
 
 // The cover's two main colours (the most colourful one and the next most
@@ -2616,6 +2616,7 @@ function onPress(button) {
 
 listen("pad", ({ payload }) => {
   if (!active) return;
+  Companion.touch();
   if (payload.kind === "nav" && payload.source !== "right") {
     if (quick.open) quickNav(payload.dir);
     else if (!confirming) (rt.held ? rtNav : onNav)(payload.dir);
@@ -2654,9 +2655,11 @@ async function load() {
 
 listen("library", load);
 listen("media", ({ payload }) => {
+  const played = state.media.playing;
   state.media = payload;
   loadLyrics();
   render();
+  if (payload.playing !== played) syncCompanion();
 });
 listen("mode", ({ payload }) => {
   active = payload === "home";

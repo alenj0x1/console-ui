@@ -1,126 +1,56 @@
-// The companion's scene: a small 3D character that stands on the home
-// screen's cards, takes the accent colour and wears one of two finishes. It
-// looks at what you choose, jumps, celebrates a new colour and hops to
-// another card when it would cover something. Loaded by ../companion.js.
-import {
-  AnimationMixer, Color, DataTexture, DirectionalLight, GLTFLoader, LinearFilter, LinearMipmapLinearFilter, LoopOnce,
-  MeshBasicMaterial, NeutralToneMapping, PerspectiveCamera, PMREMGenerator, RepeatWrapping, RoomEnvironment, Scene, WebGLRenderer,
-} from "./engine.js";
+// The companion on the screen: where it stands, how it gets there and what it
+// touches. Its body and its face are in character.js and face.js; what it
+// does while nobody plays, in life.js.
+import { Color, GLTFLoader, NeutralToneMapping, WebGLRenderer } from "./engine.js";
+import { buildCharacter, buildScene, RATIO } from "./character.js";
+import { createLife } from "./life.js";
 
-// The pieces that take the accent, by name: lights (the exact colour) and
-// solid pieces (lit like the rest).
-const LIGHTS = /^(ring|eye[RL]|happy[RL]|cup-?light)/;
-const SOLIDS = /^(band-?pad|knee[RL]|shoe[RL])/;
-// The model comes with the knit's materials; vinyl changes these.
-const VINYL = { roughness: 0.47, clearcoat: 0.1, clearcoatRoughness: 0.28, sheen: 0 };
-const VINYL_HANDS = { ...VINYL, roughness: 0.55 };
-const RUBBER = { roughness: 0.62, clearcoat: 0, sheen: 0 };
 // The canvas, in home units (1/67.5 of the screen's height) and in parts of
-// its own height: where the feet are and the box the character fills.
-const HEIGHT = 27, RATIO = 0.8, FEET = 0.915, BODY = { width: 0.46, height: 0.64 };
+// its own height: where the feet are, the box the character fills and how far
+// its legs hang when it sits.
+const HEIGHT = 27, FEET = 0.915, BODY = { width: 0.46, height: 0.64 }, SEAT = 0.125;
 // Smaller when it doesn't fit, down to this.
 const SMALLEST = 0.5;
-const FRAME_MS = 1000 / 60 - 2;
+const FRAME_MS = 1000 / 60 - 2, ASLEEP_MS = 1000 / 20 - 2;
 const LOOK_MS = 200;
-const FALL_S = 0.36, WAVE_AFTER_S = 14;
+const FALL_S = 0.36;
 // When it slows the screen down: fewer pixels, then a still picture.
 const LEVELS = [{ pixels: 1 }, { pixels: 0.6 }, { pixels: 1, still: true }];
 const SLOW = 1.6, WATCH = 90;
 
+// The time in the air of each jump (its animation crouches first), how high
+// it goes in parts of its height, and how many times it turns over.
+const AIR = {
+  jump: { from: 0.3, to: 0.82, high: 0.4, turns: 0 },
+  flip: { from: 0.3, to: 0.95, high: 1.1, turns: 1 },
+  backflip: { from: 0.3, to: 0.95, high: 1.1, turns: -1 },
+};
+// The seconds at which a movement touches the screen, and how hard.
+const TOUCHES = {
+  knock: [[0.66, 0.6], [0.94, 0.6]],
+  karate: [[0.81, 0.5], [1.21, 0.5], [1.94, 1]],
+};
+// The face of each movement, from the second it changes.
+const LOOKS = {
+  land: [[0, "fierce"], [1, "normal"]],
+  glance: [[0, "look"]],
+  jump: [[0, "tight"], [0.75, "happy"]],
+  celebrate: [[0.2, "grin"]],
+  wave: [[0.2, "happy"], [1.7, "wink"]],
+  flip: [[0, "fierce"], [0.35, "tight"], [1, "grin"]],
+  karate: [[0, "fierce"], [0.7, "shout"], [0.96, "fierce"], [1.1, "shout"], [1.36, "fierce"], [1.8, "shout"], [2.2, "fierce"], [2.75, "sly"]],
+  scout: [[0, "look"], [1.6, "curious"], [2.5, "wow"]],
+  knock: [[0, "look"], [1.2, "curious"], [1.85, "wow"]],
+  dance: [[0, "happy"], [3, "grin"], [5, "happy"], [7, "wink"]],
+  sit: [[0, "normal"], [2, "look"], [4, "happy"], [6.5, "curious"], [8.5, "sleepy"]],
+  sleep: [[0, "sleepy"], [2.5, "asleep"]],
+};
+// Standing still, one of these passes over its face now and then.
+const MOODS = ["look", "curious", "sly", "happy", "wink", "fierce"];
+// How long the movements that repeat go on.
+const LASTS = { dance: 8, sit: 10 };
+
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
-
-// One knitted stitch (a V) that repeats: its height, or the shade between
-// threads.
-function stitch(shaded) {
-  const n = 128, data = new Uint8Array(n * n * 4), a = Math.atan2(1.25, 0.27), cos = Math.cos(a), sin = Math.sin(a);
-  for (let j = 0; j < n; j++) {
-    for (let i = 0; i < n; i++) {
-      const x = Math.abs((i + 0.5) / n - 0.5);
-      let h = 0;
-      for (const k of [-1, 0, 1]) {
-        const t = (j + 0.5) / n + k, px = x - (0.1 + 0.27 * t), py = t - 0.5;
-        const along = px * cos + py * sin, across = -px * sin + py * cos;
-        const r = 1 - (across / 0.2) ** 2 - (along / 0.78) ** 4;
-        if (r > 0) h = Math.max(h, Math.sqrt(r) * (0.93 + 0.07 * Math.sin((along * 3 + across * 2.2) * 2 * Math.PI)));
-      }
-      const v = Math.round(255 * (shaded ? 0.62 + 0.38 * h : h));
-      data.set([v, v, v, 255], (j * n + i) * 4);
-    }
-  }
-  const t = new DataTexture(data, n, n);
-  t.wrapS = t.wrapT = RepeatWrapping;
-  t.repeat.set(1, -1); // glTF counts rows from the top
-  t.generateMipmaps = true;
-  t.minFilter = LinearMipmapLinearFilter;
-  t.magFilter = LinearFilter;
-  t.anisotropy = 8;
-  t.needsUpdate = true;
-  return t;
-}
-
-function buildScene(gl) {
-  const scene = new Scene();
-  const half = 2, far = half / Math.tan((8.5 * Math.PI) / 180);
-  const camera = new PerspectiveCamera(17, RATIO, 1, 40);
-  camera.position.set(0, 1.66 + 0.035 * far, far);
-  camera.lookAt(0, 1.66, 0);
-  const room = new PMREMGenerator(gl);
-  scene.environment = room.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.38;
-  room.dispose();
-  const lights = [
-    [[-4.6, 6.2, 5.4], 2.3, "#fff9f1"],
-    [[6.5, 3, 4.8], 0.55, "#f0f6ff"],
-    [[3.8, 5.4, -5.2], 2.4, "#fffcf6"],
-    [[-5.6, 3.2, -3.4], 1.1, "#f7faff"],
-  ];
-  for (const [at, power, colour] of lights) {
-    const l = new DirectionalLight(colour, power);
-    l.position.set(...at);
-    scene.add(l);
-  }
-  return { scene, camera };
-}
-
-// Every mesh gets its material for each finish; those that take the accent
-// are kept apart.
-function buildCharacter(gltf) {
-  const relief = stitch(false), threads = stitch(true);
-  const parts = [], lights = [], solids = [];
-  gltf.scene.traverse((mesh) => {
-    if (!mesh.isMesh) return;
-    mesh.frustumCulled = false;
-    const name = [mesh.name, mesh.parent?.name ?? ""].map((n) => n.replace(/^pilot-?/, "")).find(Boolean) ?? "";
-    if (LIGHTS.test(name)) {
-      mesh.material = new MeshBasicMaterial({ toneMapped: false });
-      lights.push(mesh.material);
-      return;
-    }
-    const knit = mesh.material.clone();
-    let vinyl = knit;
-    if (/^(knit|felt)/.test(knit.name)) {
-      vinyl = knit.clone();
-      Object.assign(vinyl, /^(arm|leg|neck)/.test(name) ? RUBBER : /^(hand|thumb)/.test(name) ? VINYL_HANDS : VINYL);
-    }
-    if (/^knit/.test(knit.name)) Object.assign(knit, { bumpMap: relief, bumpScale: 1.1, map: threads, normalMap: null, sheen: 0.06 });
-    else if (knit.sheen) knit.sheen = Math.min(knit.sheen, 0.15);
-    if (SOLIDS.test(name)) {
-      for (const m of new Set([vinyl, knit])) {
-        m.vertexColors = false;
-        solids.push(m);
-      }
-    }
-    parts.push({ mesh, vinyl, knit });
-  });
-  const mixer = new AnimationMixer(gltf.scene), actions = {};
-  for (const clip of gltf.animations) {
-    const a = (actions[clip.name] = mixer.clipAction(clip));
-    if (clip.name === "idle") continue;
-    a.setLoop(LoopOnce);
-    a.clampWhenFinished = true;
-  }
-  return { root: gltf.scene, parts, lights, solids, mixer, actions };
-}
 
 // How often the screen draws without the companion, in ms.
 function screenPace() {
@@ -207,11 +137,15 @@ async function build(gl, holder, shade, first) {
   await prepare(first);
   document.body.append(holder);
 
-  const colour = new Color(), goal = new Color(), deep = new Color();
+  const life = createLife();
+  const colour = new Color(), goal = new Color();
   let running = 0, waiting = 0, drawn = 0, before = 0;
   let finish = "", asked = "", accent = "", preview = null;
-  let act = who.actions.idle; // the gesture playing
-  let spot = null, looked = -Infinity, place = null, slip = 0, hop = null, fall = -1, focused, quiet = 0;
+  let act = who.actions.idle, since = 0, mood = 4; // the movement playing, for how long, and until the next mood
+  let spot = null, looked = -Infinity, place = null, slip = 0, hop = null, fall = -1, focused;
+  let music = false;
+  let strikes = 1; // the side its blows go to
+  let away = null; // where it went by itself; null = its own place
   let size = "", dirty = true;
   let level = 0, gaps = [];
 
@@ -222,42 +156,40 @@ async function build(gl, holder, shade, first) {
     for (const p of who.parts) p.mesh.material = p[name];
     dirty = true;
   }
-  function paint() {
-    // A very light accent would blend with the light legs.
-    const light = 0.2126 * colour.r + 0.7152 * colour.g + 0.0722 * colour.b;
-    deep.copy(colour).multiplyScalar(light > 0.6 ? 0.28 : 1);
-    who.lights.forEach((m) => m.color.copy(colour));
-    who.solids.forEach((m) => m.color.copy(deep));
-  }
   function play(name) {
     const next = who.actions[name];
     if (next === act) next.time = 0;
     else {
       next.reset().play();
-      act.crossFadeTo(next, 0.18, false);
+      act.crossFadeTo(next, LASTS[name] || name === "sleep" ? 0.35 : 0.18, false);
     }
     act = next;
-    quiet = 0;
+    since = 0;
+    who.face.release();
   }
   function pose(name) {
     who.mixer.stopAllAction();
     act = who.actions[name].reset().setEffectiveWeight(1).play();
+    since = 0;
   }
-  who.mixer.addEventListener("finished", () => play("idle"));
+  const doing = () => act.getClip().name;
+  const looping = () => doing() !== "idle" && (doing() in LASTS || doing() === "sleep");
+  who.mixer.addEventListener("finished", ({ action }) => action === act && play("idle"));
 
   // The card (or the box in Ajustes) to stand on, the rightmost one where it
-  // covers nothing, and its size there.
+  // covers nothing, and its size there. `free`: every place of the screen it
+  // could be at.
   function choose() {
     const unit = innerHeight / 67.5;
     if (preview) {
       const r = box(preview);
-      return r.width ? { r, floor: r.top + r.height * 0.88, h: r.height * 1.05, tile: null, on: null } : null;
+      return r.width ? { r, floor: r.top + r.height * 0.88, h: r.height * 1.05, tile: null, on: null, free: [] } : null;
     }
     const taken = obstacles();
     const clear = (x, floor, h, also = []) => {
       const w = h * BODY.width;
       const body = { left: x - w / 2, right: x + w / 2, top: floor - h * BODY.height, bottom: floor - 1 };
-      return ![...taken, ...also].some((t) => crosses(body, t));
+      return body.top >= 0 && ![...taken, ...also].some((t) => crosses(body, t));
     };
     const strip = document.querySelector("#view > .row, #view > .grid, #view > .list");
     if (!strip) return null;
@@ -268,13 +200,20 @@ async function build(gl, holder, shade, first) {
     const fit = parseFloat(document.getElementById("view").style.getPropertyValue("--fit")) || 1;
     for (let scale = 1; scale >= SMALLEST; scale -= 0.1) {
       const h = HEIGHT * unit * fit * scale;
-      for (const { tile, r } of list) if (clear(r.left + r.width / 2, r.top, h)) return { tile, h, on };
+      const free = list.filter(({ r }) => clear(r.left + r.width / 2, r.top, h));
+      if (free.length) return { tile: free[0].tile, h, on, free: [...free, ...title(clear, h)] };
       // No card is free: it stands on the edge of the screen, beside a list
       // of names or on the right.
       const x = (names ? tiles[0].left : innerWidth) - h * BODY.width * 0.8, floor = innerHeight - unit * 0.5;
-      if (clear(x, floor, h, tiles)) return { r: { left: x, width: 0 }, floor, h, tile: null, on };
+      if (clear(x, floor, h, tiles)) return { r: { left: x, width: 0 }, floor, h, tile: null, on, free: [] };
     }
     return null;
+  }
+
+  // The name of the game, to stand on its letters.
+  function title(clear, h) {
+    const tile = document.querySelector("#view .info > *"), r = tile && inkBox(tile);
+    return r && r.width > h * BODY.width && clear(r.left + r.width / 2, r.top, h) ? [{ tile, r, text: true }] : [];
   }
 
   function resize(h) {
@@ -289,31 +228,94 @@ async function build(gl, holder, shade, first) {
     dirty = true;
   }
 
-  // The card takes the landing: a small bounce and a flash of its frame.
-  function thump(tile) {
+  // What it stands on takes the blow: a small bounce and, a card, a flash of
+  // its frame.
+  function thump(tile, force = 1) {
     const bounce = [0, 0.09, 0.2, 0.32, 0.46, 0.62, 0.8].map((t) => ({
       offset: t / 0.8,
-      translate: `0 ${(t === 0 ? 0 : 7 * Math.exp(-6.5 * t) * Math.cos(14 * (t - 0.09))).toFixed(2)}px`,
+      translate: `0 ${(t === 0 ? 0 : force * 7 * Math.exp(-6.5 * t) * Math.cos(14 * (t - 0.09))).toFixed(2)}px`,
     }));
     tile.animate(bounce, { duration: 800 });
-    if (tile.classList.contains("on")) return;
+    if (!tile.classList.contains("tile") || tile.classList.contains("on")) return;
     tile.animate([{ boxShadow: "0 0 0 var(--focus) var(--accent)" }, { boxShadow: "0 0 0 var(--focus) transparent" }], { duration: 700, easing: "ease-out" });
+  }
+  // The card beside another one, on its right (1) or its left (-1), if it is
+  // on the screen.
+  function beside(tile, way) {
+    const next = way > 0 ? tile.nextElementSibling : tile.previousElementSibling;
+    if (!tile.classList.contains("tile") || !next?.classList.contains("tile")) return null;
+    const r = box(next);
+    return r.left >= 0 && r.right <= innerWidth && r.top < box(tile).bottom ? next : null;
+  }
+  // The kick reaches the card beside it.
+  function shove(tile) {
+    const steps = [[0, 0], [14, 0.14], [-4, 0.45], [2, 0.7], [0, 1]];
+    beside(tile, strikes)?.animate(steps.map(([x, offset]) => ({ translate: `${x * strikes}px`, offset, easing: "ease-out" })), { duration: 620 });
+  }
+
+  // From where it is to where it has to be, by `way` (AIR).
+  function leap(way, x, y, h) {
+    const to = x - place.x;
+    hop = { ...AIR[way], x: place.x, y: place.y, h: place.h, t: 0, side: Math.abs(to) < h * 0.1 ? 0.5 : 1.1 * Math.sign(to) };
+    play(way === "jump" ? "jump" : "flip");
+  }
+  // The somersault itself: it faces where it goes and comes back at the end.
+  function turnOver() {
+    const over = hop?.turns ? Math.min(1, Math.max(0, (hop.t - hop.from) / (hop.to - hop.from))) : 0;
+    const eased = over < 0.5 ? 2 * over * over : 1 - 2 * (1 - over) ** 2;
+    who.root.rotation.x = 2 * Math.PI * (hop?.turns ?? 0) * eased;
+    const face = hop?.turns ? hop.side * Math.min(1, hop.t / 0.25) * Math.min(1, Math.max(0, 1 - (hop.t - hop.to) / 0.3)) : 0;
+    // Its blows go to the right; to the left, it turns around first.
+    const left = doing() === "karate" && strikes < 0 ? -1.9 * Math.min(1, since / 0.3) * Math.min(1, Math.max(0, (3.6 - since) / 0.5)) : 0;
+    who.root.rotation.y = face + left;
+  }
+
+  // What it does by itself. Nothing here changes the screen for good.
+  function live(dt) {
+    const free = doing() === "idle" && !hop && fall < 0;
+    const others = spot.free.filter((f) => f.tile !== place.tile);
+    const pick = life.next(dt, { free, spots: others.length, card: !!place.tile?.classList.contains("tile"), music });
+    if (!pick) return;
+    if (pick === "hop" || pick === "flip") {
+      const to = others[Math.floor(Math.random() * others.length)];
+      away = { ...to, way: pick === "hop" ? "jump" : "flip", left: box(to.tile).left };
+    } else if (pick === "backflip") leap("backflip", place.x, place.y, place.h);
+    else if (pick !== "sleep" || !preview) {
+      if (pick === "karate") strikes = place.tile && !beside(place.tile, 1) && beside(place.tile, -1) ? -1 : 1;
+      play(pick);
+    }
+  }
+  function touch() {
+    if (!life.touch() || !looping()) return;
+    const asleep = doing() === "sleep";
+    play("jump");
+    if (asleep) who.face.show("wow", 0.9);
   }
 
   function hide() {
     holder.classList.remove("shown");
-    place = hop = null;
+    place = hop = away = null;
     focused = undefined;
   }
 
   function frame(at) {
     const dt = Math.min(0.05, Math.max(0, (at - before) / 1000));
     before = at;
-    if (at - looked >= LOOK_MS || (spot?.tile && !spot.tile.isConnected)) {
+    if (at - looked >= LOOK_MS || [spot, away].some((s) => s?.tile && !s.tile.isConnected)) {
       spot = choose();
       looked = at;
     }
     if (!spot) return hide();
+    if (away) {
+      // Someone is back: it returns, once it lands. The page may draw the same
+      // card again as another element.
+      const stays = !still() && (life.away() || hop);
+      const same = stays && (spot.free.find((f) => f.tile === away.tile) ??
+        spot.free.find((f) => !away.tile.isConnected && !f.text === !away.text && Math.abs(box(f.tile).left - away.left) < 4));
+      away = same ? { ...same, way: away.way, left: box(same.tile).left } : null;
+      if (hop && away && place.tile !== away.tile) place.tile = away.tile;
+    }
+    const stand = away ?? spot;
     const calmly = still();
     if (calmly) {
       hop = null;
@@ -325,35 +327,38 @@ async function build(gl, holder, shade, first) {
         fall = 0;
         pose("land");
       }
-      quiet = 0;
     }
-    const r = spot.tile ? box(spot.tile) : spot.r;
+    const r = !stand.tile ? spot.r : stand.text ? inkBox(stand.tile) : box(stand.tile);
     const h = Math.round(spot.h);
     resize(h);
-    let x = r.left + r.width / 2, y = spot.tile ? r.top : spot.floor;
+    let x = r.left + r.width / 2, y = stand.tile ? r.top : spot.floor;
     // Another card: it hops there; the same place under another card (the
     // row moved) only slides.
     let grown = 1;
-    if (place && place.tile !== spot.tile && !calmly) {
+    if (place && place.tile !== stand.tile && !calmly) {
       if (Math.abs(place.x - x) > h * 0.3 || Math.abs(place.y - y) > h * 0.3) {
-        hop = { x: place.x, y: place.y, h: place.h, t: 0 };
-        play("jump");
+        leap(away?.way ?? "jump", x, y, h);
       } else slip += place.x - x;
     }
     if (hop) {
       hop.t += dt;
-      const k = Math.min(1, Math.max(0, (hop.t - 0.3) / 0.52));
+      const k = Math.min(1, Math.max(0, (hop.t - hop.from) / (hop.to - hop.from)));
       x = hop.x + (x - hop.x) * k;
-      y = hop.y + (y - hop.y) * k - h * 0.4 * k * (1 - k);
+      y = hop.y + (y - hop.y) * k - h * hop.high * k * (1 - k);
       grown = 1 + (hop.h / h - 1) * (1 - k);
-      if (k === 1) hop = null;
+      if (k === 1 && !hop.down) {
+        hop.down = true;
+        if (stand.tile && life.away()) thump(stand.tile);
+      }
     } else {
       slip *= calmly ? 0 : Math.exp(-dt * 12);
       x += slip;
     }
-    place = { tile: spot.tile, x, y, h: h * grown };
+    const airborne = !!hop && !hop.down;
+    if (hop?.down && hop.t > hop.to + (hop.turns ? 0.3 : 0)) hop = null;
+    place = { tile: stand.tile, x, y, h: h * grown };
     // It looks at the card you move to; the last one lifts it.
-    if (!calmly && spot.on !== focused && focused && spot.on && act !== who.actions.celebrate && !hop) play(spot.on === spot.tile ? "jump" : "glance");
+    if (!calmly && spot.on !== focused && focused && spot.on && doing() !== "celebrate" && !hop && !away) play(spot.on === spot.tile ? "jump" : "glance");
     focused = spot.on;
     let drop = 0;
     if (fall >= 0) {
@@ -361,28 +366,47 @@ async function build(gl, holder, shade, first) {
       fall += dt;
       drop = -Math.max(0, 1 - (fall / FALL_S) ** 2.6) * (preview ? h : y + 40);
       if (was < FALL_S && fall >= FALL_S) {
-        if (spot.tile) thump(spot.tile);
+        if (stand.tile) thump(stand.tile);
         fall = -1;
       }
     }
-    holder.style.transform = `translate(${(x - (h * RATIO) / 2).toFixed(2)}px, ${(y + 1.5 - h * FEET + drop).toFixed(2)}px) scale(${grown.toFixed(3)})`;
-    shade.style.opacity = fall >= 0 || hop ? 0 : 1;
+    const seat = ["sit", "sleep"].reduce((sum, n) => sum + (who.actions[n].isRunning() ? who.actions[n].getEffectiveWeight() : 0), 0);
+    holder.style.transform = `translate(${(x - (h * RATIO) / 2).toFixed(2)}px, ${(y + 1.5 - h * (FEET - SEAT * seat) + drop).toFixed(2)}px) scale(${grown.toFixed(3)})`;
+    shade.style.opacity = fall >= 0 || airborne ? 0 : Math.max(0, 1 - seat);
     if (!colour.equals(goal)) {
       colour.lerp(goal, calmly ? 1 : 1 - Math.exp(-dt * 9));
       if (Math.abs(colour.r - goal.r) + Math.abs(colour.g - goal.g) + Math.abs(colour.b - goal.b) < 0.004) colour.copy(goal);
-      paint();
+      who.paint(colour);
       dirty = true;
     }
     if (!calmly) {
-      quiet = act === who.actions.idle ? quiet + dt : 0;
-      if (quiet > WAVE_AFTER_S) play("wave");
+      live(dt);
+      const name = doing(), was = since;
+      since += dt;
       who.mixer.update(dt);
+      for (const [when, force] of TOUCHES[name] ?? []) {
+        if (was >= when || since < when || !place.tile) continue;
+        thump(place.tile, force);
+        if (force === 1) shove(place.tile);
+      }
+      if (since > LASTS[name] || (name === "dance" && !music)) play("idle");
+      if (name !== "idle") {
+        mood = 1.5;
+        who.face.show(LOOKS[name].findLast(([when]) => since >= when)?.[1] ?? "normal");
+      } else if ((mood -= dt) < 0) {
+        mood = 4 + Math.random() * 5;
+        who.face.show(MOODS[Math.floor(Math.random() * MOODS.length)], 1.4);
+      } else who.face.show("normal");
+      who.face.update(dt);
       dirty = true;
     } else if (act !== who.actions.idle || who.mixer.time === 0) {
       pose("idle");
       who.mixer.update(0.01);
+      who.face.show("normal", 1e-9);
+      who.face.update(0);
       dirty = true;
     }
+    turnOver();
     if (dirty) gl.render(scene, camera);
     dirty = false;
   }
@@ -406,13 +430,14 @@ async function build(gl, holder, shade, first) {
     running = requestAnimationFrame(loop);
     if (last) watchPace(at - last);
     last = at;
-    if (at - drawn < FRAME_MS) return;
+    if (at - drawn < (doing() === "sleep" && since > 3 ? ASLEEP_MS : FRAME_MS)) return;
     drawn = at;
     frame(at);
   }
 
   return {
-    show(name, element) {
+    show(name, element, playing) {
+      music = playing;
       const hex = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
       const fresh = !running;
       if (preview !== element) {
@@ -432,7 +457,7 @@ async function build(gl, holder, shade, first) {
         goal.set(hex);
         if (!accent || fresh) {
           colour.copy(goal);
-          paint();
+          who.paint(colour);
           dirty = true;
         } else if (!still() && holder.classList.contains("shown")) play("celebrate");
         accent = hex;
@@ -444,10 +469,13 @@ async function build(gl, holder, shade, first) {
       before = performance.now();
       running = requestAnimationFrame(loop);
     },
+    // Someone pressed something.
+    touch,
     stop() {
       cancelAnimationFrame(running);
       clearTimeout(waiting);
       running = 0;
+      life.touch();
       hide();
     },
     close() {
@@ -459,6 +487,6 @@ async function build(gl, holder, shade, first) {
       gl.forceContextLoss();
     },
     // For the checks: what it is doing now.
-    state: () => ({ shown: holder.classList.contains("shown"), finish, level, pace, act: act.getClip().name, tile: spot?.tile ?? null, height: spot?.h ?? 0, still: still(), draws: gl.info.render.frame }),
+    state: () => ({ shown: holder.classList.contains("shown"), finish, level, pace, act: doing(), face: who.face.name(), away: life.away(), hop: !!hop, tile: (away ?? spot)?.tile ?? null, height: spot?.h ?? 0, still: still(), draws: gl.info.render.frame }),
   };
 }
