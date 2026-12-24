@@ -74,8 +74,51 @@ const box = (e) => e.getBoundingClientRect();
 // The box of what an element really holds, not of its whole line.
 const ink = document.createRange();
 function inkBox(e) {
+  const logo = e.querySelector("img.logo");
+  if (logo) return logoBox(logo);
   ink.selectNodeContents(e);
   return ink.getBoundingClientRect();
+}
+// A game's logo comes with empty edges: what is drawn, in parts of its box, and
+// `at`, where its highest letter is. By address; null while it is not known.
+const logos = new Map();
+function logoBox(img) {
+  const r = box(img), src = img.currentSrc;
+  if (src && !logos.has(src)) measureLogo(src);
+  const drawn = logos.get(src);
+  if (!drawn) return r;
+  const left = r.left + r.width * drawn.left, top = r.top + r.height * drawn.top;
+  const width = r.width * (drawn.right - drawn.left), height = r.height * (drawn.bottom - drawn.top);
+  return { left, top, width, height, right: left + width, bottom: top + height, at: r.left + r.width * drawn.at };
+}
+async function measureLogo(src) {
+  logos.set(src, null);
+  const picture = new Image();
+  picture.crossOrigin = "anonymous"; // its pixels can be read
+  picture.src = src;
+  try {
+    await picture.decode();
+    const w = 160, h = Math.max(1, Math.round((w * picture.naturalHeight) / picture.naturalWidth));
+    const to = new OffscreenCanvas(w, h).getContext("2d");
+    to.drawImage(picture, 0, 0, w, h);
+    const { data } = to.getImageData(0, 0, w, h);
+    const tops = Array(w).fill(h); // the first drawn row of each column
+    let bottom = 0;
+    for (let i = 0; i < w * h; i++) {
+      if (data[i * 4 + 3] < 60) continue;
+      const y = Math.floor(i / w);
+      tops[i % w] = Math.min(tops[i % w], y);
+      bottom = y + 1;
+    }
+    const top = Math.min(...tops);
+    if (top === h) return;
+    const left = tops.findIndex((y) => y < h), right = tops.findLastIndex((y) => y < h) + 1, middle = (left + right) / 2;
+    const high = [...tops.keys()].filter((x) => tops[x] <= top + (bottom - top) * 0.08);
+    const at = high.reduce((a, b) => (Math.abs(b - middle) < Math.abs(a - middle) ? b : a)) + 0.5;
+    logos.set(src, { left: left / w, right: right / w, top: top / h, bottom: bottom / h, at: at / w });
+  } catch {
+    // Not read: its whole box counts, and nobody stands on it.
+  }
 }
 const crosses = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
@@ -242,7 +285,8 @@ async function build(gl, holder, shade, first) {
       else for (const size of [1, 0.8, ON_CARDS]) if (add(tile, r.left + r.width / 2, r.top, h * size)) break;
     }
     const name = document.querySelector("#view .info > *"), r = name && inkBox(name);
-    if (r && r.width > h * BODY.width) add(name, r.left + r.width / 2, r.top, h, { text: true });
+    const known = !name?.querySelector("img.logo") || r.at;
+    if (r && known && r.width > h * BODY.width) add(name, r.at ?? r.left + r.width / 2, r.top, h, { text: true });
     return found;
   }
 
@@ -285,9 +329,11 @@ async function build(gl, holder, shade, first) {
 
   // From where it is to (x, y): it leaves with the speed that takes it just
   // over the higher end, higher when it goes far.
+  // Without room above for a somersault, a plain jump.
+  const room = (y, h) => Math.max(0, y - h * BODY.height);
   function leap(way, x, y, h) {
-    const jump = JUMPS[way], g = GRAVITY * h, far = Math.abs(x - place.x);
-    const top = Math.min(place.y, y), ceiling = Math.max(0, top - h * BODY.height);
+    const top = Math.min(place.y, y), ceiling = room(top, h);
+    const jump = JUMPS[ceiling < JUMPS[way].over * h ? "leap" : way], g = GRAVITY * h, far = Math.abs(x - place.x);
     let over = jump.over * h, up, down;
     do {
       up = Math.sqrt((2 * (place.y - top + over)) / g);
@@ -356,8 +402,10 @@ async function build(gl, holder, shade, first) {
     if (pick === "hop" || pick === "flip") {
       const to = others[Math.floor(Math.random() * others.length)];
       away = { ...to, way: pick === "hop" ? "leap" : "flip" };
-    } else if (pick === "backflip") leap("backflip", place.x, place.y, place.h);
-    else if (pick !== "sleep" || !preview) {
+    } else if (pick === "backflip") {
+      if (room(place.y, place.h) < JUMPS.backflip.over * place.h) play("wave");
+      else leap("backflip", place.x, place.y, place.h);
+    } else if (pick !== "sleep" || !preview) {
       if (pick === "karate") strikes = place.tile && !beside(place.tile, 1) && beside(place.tile, -1) ? -1 : 1;
       play(pick);
     }
@@ -407,7 +455,7 @@ async function build(gl, holder, shade, first) {
     const r = !stand.tile ? spot.r : stand.text ? inkBox(stand.tile) : box(stand.tile);
     const h = Math.round(stand.h);
     resize(h);
-    let x = away && !away.text ? r.left + away.dx : r.left + r.width / 2, y = stand.tile ? r.top : spot.floor;
+    let x = away && !away.text ? r.left + away.dx : (r.at ?? r.left + r.width / 2), y = stand.tile ? r.top : spot.floor;
     // Another card: it hops there; the same place under another card (the
     // row moved) only slides, and in the air it goes on to the new one.
     let grown = 1;
