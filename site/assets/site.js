@@ -106,6 +106,7 @@
     if (driving === demo) return;
     demos.forEach((d) => d.classList.toggle("driving", d === demo));
     driving = demo;
+    if (demo && frameOf(demo) === frames.keyboard) giveBack();
   }
   // Without a choice, the demo most on screen.
   function target() {
@@ -121,6 +122,7 @@
   function send(demo, payload) {
     const f = frameOf(demo);
     if (!f) return;
+    if (f === frames.keyboard) giveBack();
     post(f, { cui: "pad", payload });
     if (payload.kind !== "release") light(demo, payload.button ?? payload.dir);
   }
@@ -215,7 +217,6 @@
   // ---------- what the pages tell us back ----------
   const typed = $("[data-typed]");
   let text = "";
-  const SAMPLE = { es: "recetas fáciles", en: "easy recipes" };
   addEventListener("message", ({ data, source }) => {
     if (!data || typeof data !== "object" || !data.cui) return;
     if (data.type === "type") text += data.text;
@@ -234,9 +235,40 @@
       setTimeout(() => post(frames.guide, { cui: "mode", mode: "guide" }), 1200);
       return;
     } else return;
-    if (typed) typed.textContent = text;
+    show(text);
+    typed?.closest("[data-demo]").classList.toggle("theirs", !!text);
   });
-  if (typed) typed.textContent = "";
+  function show(what) {
+    if (typed) typed.textContent = what;
+  }
+  show("");
+  // The companion that sits on the keyboard writes a word, a key at a time;
+  // with the last one the keyboard completes it. Its letters go from one half
+  // of the keyboard to the other, as its hands do.
+  const WORD = { es: ["autobus", "autobús"], en: ["antique", "antique"] };
+  let chosen = null; // the key the keyboard itself has chosen
+  document.addEventListener("cui:key", ({ detail: at }) => {
+    if (text) return;
+    const [word, done] = WORD[root.dataset.lang] ?? WORD.en;
+    show(at < 0 ? "" : at < word.length ? word.slice(0, at + 1) : done);
+    if (at < 0) return giveBack();
+    const keys = [...(frames.keyboard?.contentDocument?.querySelectorAll(".key") ?? [])];
+    const next = keys.find((k) => (at < word.length ? k.firstChild?.data?.toLowerCase() === word[at] : k.matches(".row:last-child > :nth-child(3)")));
+    const on = keys.find((k) => k.classList.contains("on"));
+    if (!next || !on) return;
+    if (!chosen?.isConnected) chosen = on;
+    on.classList.remove("on");
+    next.classList.add("on", "hit");
+    setTimeout(() => next.classList.remove("hit"), 130);
+  });
+  // The visitor takes the keyboard: what the companion did on it goes.
+  function giveBack() {
+    if (!text) show("");
+    if (!chosen) return;
+    frames.keyboard.contentDocument.querySelectorAll(".key.on").forEach((k) => k.classList.remove("on"));
+    chosen.classList.add("on");
+    chosen = null;
+  }
 
   // ---------- settings to try, shared by every page ----------
   const prefs = { accent: "blue", text_size: 100, high_contrast: false, thick_focus: false };
