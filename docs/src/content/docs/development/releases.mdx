@@ -5,7 +5,7 @@ description: How a version is numbered and released with scripts/release.py.
 
 import { Steps } from "@astrojs/starlight/components";
 
-Console UI uses [semantic versioning](https://semver.org/): `major.minor.patch`. The version lives in `Cargo.toml` (`[workspace.package]`) and `app/tauri.conf.json`; `scripts/release.py` changes both together. Each version is an annotated `vX.Y.Z` tag.
+Console UI uses [semantic versioning](https://semver.org/): `major.minor.patch`. The version lives in `Cargo.toml` (`[workspace.package]`) and `app/tauri.conf.json`; `scripts/release.py` changes both together, and the version the website shows. Each version is an annotated `vX.Y.Z` tag.
 
 | Bumps | When, since the last version, there is… |
 |---|---|
@@ -34,7 +34,7 @@ Console UI uses [semantic versioning](https://semver.org/): `major.minor.patch`.
 
    `--dry-run` only prints the change and the notes. The real run:
 
-   - sets the version in `Cargo.toml` and `app/tauri.conf.json` and updates `Cargo.lock`;
+   - sets the version in `Cargo.toml` and `app/tauri.conf.json` and on the website (`site/index.html`), and updates `Cargo.lock`;
    - turns **Unreleased** and **Sin publicar** into `## [0.1.0] - <date>` in both changelogs and adds the version's link (a compare link from the previous version, or the tag for the first one);
    - commits `chore(release): 0.1.0` and creates the annotated tag `v0.1.0`, whose message is the notes in English followed by the Spanish ones.
 

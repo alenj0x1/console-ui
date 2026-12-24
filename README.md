@@ -26,6 +26,7 @@ Use all of Windows from the couch with a game controller: an assisted cursor, an
 - **On-screen keyboard**: press Y (or click a text field) to open it over any app without stealing focus, on the monitor under the cursor and clear of the text being typed. QWERTY grid with ñ, accents on hold, symbols, and a two-halves layout as an option.
 - **Suggestions**: complete the word and restore accents (`esta` → `está`), use the previous word as context and predict the next one. They learn from you, stored encrypted with DPAPI and never in password fields. Spanish by default; English can be turned on from the keyboard.
 - **Home screen**: hold Menu for a full-screen view of your Steam and Epic games (official art as the background), pinned apps with their real icons and a media tab (your media apps and the streaming sites you add, with what is playing first), over a built-in animation, a Wallpaper Engine video wallpaper or your own videos and pictures. Launching a game hands the controller to it.
+- **Companion**: an optional 3D robot, in vinyl or knit, that lives on the home screen's cards, wears your accent colour and plays when you leave the controller alone.
 - **Settings**: a tab on the home screen for the interface language (Spanish or English, Windows' own at first), the accent colour, text size, controls, cursor, keyboard, game mode, starting with Windows and vibration.
 - **Game mode**: a game coming to the front (from the home screen, Steam or anywhere else) gets the controller (two short rumbles), and the cursor comes back when it closes.
 - **Control center**: hold View + Menu (the two small buttons in the middle of the controller: two squares and three lines), even in a game, to see your open windows and switch to one with A (a game gets the controller, anything else the cursor), close one with Y, or control the music without leaving the game; B goes back. In the desktop, a tap on View opens it too.
@@ -78,6 +79,7 @@ npm --prefix app ci && npm --prefix app run build   # installer
 - `target/release/cursor-lab.exe`: the cursor lab.
 - `cargo test`: unit tests (curves, encrypted store).
 - `python -I tools/build_language_data.py`: rebuilds the suggestion data (downloads pinned, hash-checked sources).
+- `npm --prefix tools/companion ci && npm --prefix tools/companion run build`: rebuilds the companion's 3D engine (`app/ui/companion/engine.js`).
 - `node labs/keyboard-lab/suggest_eval.js es`: offline suggestion quality.
 - `python scripts/release.py X.Y.Z`: cuts a release (bumps versions, closes the changelog section, commits and tags).
 - `node scripts/site/build-app.mjs && node scripts/site/serve.mjs`: the website at http://localhost:4600 with the app's pages running live (`site/`).
@@ -89,7 +91,7 @@ npm --prefix app ci && npm --prefix app run build   # installer
 | `crates/padd` | Console host for the core |
 | `app` | Tauri 2 app: tray, keyboard overlay (`app/ui`), settings and learned words |
 | `labs` | Experiments with data and notes |
-| `tools` | Data builders |
+| `tools` | Data builders, and the companion's engine and model |
 | `docs` | Documentation site (English and Spanish) |
 | `site` | Website; `site/demo` runs the app's pages on sample data |
 | `scripts` | Release and website scripts |
