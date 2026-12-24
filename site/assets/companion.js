@@ -178,7 +178,7 @@ function floating(time) {
     const h = tall * c.size * (1 - 0.18 * middle * middle * (3 - 2 * middle));
     const side = small ? w * 0.2 : Math.max(h * 0.24, calm.left * 0.48);
     const run = c.passes ? p * (w + h * 0.9) - h * 0.45 : along(p, h * 0.45, side, w), x = c.way > 0 ? run : w - run;
-    const y = (small ? c.small : c.y) * Math.min(innerHeight - 64, calm.h) + Math.sin(time * 0.35 + c.seed * 2) * h * 0.05;
+    const y = (small ? c.small : c.y) * Math.min(Math.max(innerHeight - 64, small ? 780 : 640), calm.h) + Math.sin(time * 0.35 + c.seed * 2) * h * 0.05;
     c.pixels = h * k;
     c.time = time * 0.8 + c.seed * 1.3;
     c.face = blinks(time, c.seed) ? "asleep" : FACES[(c.seed + Math.floor((time + c.seed * 3) / 9)) % FACES.length];
