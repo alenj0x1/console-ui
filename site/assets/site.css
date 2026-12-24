@@ -139,6 +139,17 @@ i[data-ic] svg { width: 100%; height: 100%; display: block; }
 .meta { margin: 18px 0 0; font-size: 14px; color: var(--muted); }
 .meta a { color: var(--text); font-weight: 600; }
 
+/* The companions that float behind the text. */
+.hero { position: relative; overflow: clip; }
+.hero > .wrap { position: relative; }
+.crew { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity 0.8s; }
+.crew.on { opacity: 1; }
+
+/* The companion that stands on the edge of a card, and the room it needs. */
+.perch { --tall: 270px; position: relative; }
+.split > .perch { margin-top: 84px; }
+.companion { position: absolute; z-index: 1; right: 0; top: calc(var(--tall) * var(--feet) * -1); height: var(--tall); aspect-ratio: 0.8; pointer-events: none; }
+
 /* The TV and the app inside it: the page is 1920 × 1080 and scaled down. */
 .demo { margin-top: 48px; outline: none; }
 .hero .demo { max-width: min(100%, max(640px, (100svh - 150px) * 1.62)); margin-inline: auto; }
@@ -239,7 +250,9 @@ i[data-ic] svg { width: 100%; height: 100%; display: block; }
 .kb-frame iframe { position: absolute; left: 0; top: 0; width: 800px; height: 390px; border: 0; transform-origin: 0 0; transform: scale(var(--k, 0.6)); }
 
 /* Option previews from the app's settings. */
-.preview { padding: 16px; display: grid; gap: 14px; }
+.preview { padding: 16px; display: grid; gap: 14px; container-type: inline-size; }
+/* Its options, one per line when they do not fit side by side. */
+@container (max-width: 425px) { .preview > .seg.wide { flex-direction: column; } }
 .preview-stage { width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--ring); display: block; }
 .preview-values { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .preview-caption { margin: 0; flex: 1; min-width: 220px; color: var(--muted); font-size: 15px; }
@@ -321,10 +334,14 @@ i[data-ic] svg { width: 100%; height: 100%; display: block; }
   .pad-board { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .pad-art { grid-column: 1 / -1; grid-row: 1; max-width: 520px; margin: 0 auto; width: 100%; }
 }
+/* No room beside the text: the companion stands under it. */
+@media (max-width: 940px) {
+  .perch, .split > .perch { --tall: 210px; margin-top: 164px; }
+}
 @media (max-width: 680px) {
   body { font-size: 16px; }
   .top .gh span { display: none; }
-  .hero { padding-top: 48px; }
+  .hero { padding-top: 176px; }
   .lede { font-size: 17px; }
   .block { padding-top: 72px; }
   .bento, .features, .features.four, .tweaks, .steps { grid-template-columns: minmax(0, 1fr); }

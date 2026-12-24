@@ -52,6 +52,7 @@
   <main>
     <!-- Hero: the home screen itself, live, inside a TV -->
     <section class="hero">
+      <canvas class="crew" data-crew aria-hidden="true"></canvas>
       <div class="wrap hero-text">
         <h1>
           <span data-l="es">Todo Windows, <em>desde el sillón</em></span>
@@ -65,7 +66,7 @@
           <a class="btn primary" href="https://github.com/alenj0x1/console-ui/releases/latest"><i data-ic="download"></i><span data-l="es">Descargar para Windows</span><span data-l="en">Download for Windows</span></a>
           <a class="btn ghost" href="docs/"><i data-ic="book"></i><span data-l="es">Leer la documentación</span><span data-l="en">Read the docs</span></a>
         </div>
-        <p class="meta"><a href="docs/changelog/" data-version>v0.1.0</a> · <span data-l="es">Windows 10 y 11 · Gratis y de código abierto</span><span data-l="en">Windows 10 and 11 · Free and open source</span></p>
+        <p class="meta"><a href="docs/changelog/" data-version>v0.2.1</a> · <span data-l="es">Windows 10 y 11 · Gratis y de código abierto</span><span data-l="en">Windows 10 and 11 · Free and open source</span></p>
       </div>
 
       <div class="wrap">
@@ -152,7 +153,7 @@
             <li><i data-ic="check"></i><span data-l="es">Español e inglés, ñ, tildes al mantener y una distribución en dos mitades.</span><span data-l="en">Spanish and English, ñ, accents on hold and a two-halves layout.</span></li>
           </ul>
         </div>
-        <div class="demo stage-kb" data-demo="keyboard" tabindex="0" aria-label="Teclado de Console UI, en vivo">
+        <div class="demo stage-kb perch" data-companion="pencil" data-demo="keyboard" tabindex="0" aria-label="Teclado de Console UI, en vivo">
           <div class="scene">
             <div class="fake-app">
               <div class="fake-bar"><i data-ic="search"></i><span class="typed" data-typed></span><i class="caret"></i></div>
@@ -193,7 +194,7 @@
             <li data-b><i data-ic="check"></i><span data-l="es">Mantener {View} abre un menú rápido con teclado, captura, escritorio, cerrar ventana e Inicio.</span><span data-l="en">Holding {View} opens a quick menu with keyboard, snip, desktop, close window and home.</span></li>
           </ul>
         </div>
-        <div class="card preview" data-preview>
+        <div class="card preview perch" data-companion="cursor" data-preview>
           <div class="seg wide" role="tablist" data-preview-options>
             <button type="button" data-option="slowdown" class="on"><span data-l="es">Ayuda para apuntar</span><span data-l="en">Aim assist</span></button>
             <button type="button" data-option="cursor_speed"><span data-l="es">Velocidad</span><span data-l="en">Speed</span></button>
@@ -213,7 +214,7 @@
       <div class="wrap">
         <h2><span data-l="es">Tu biblioteca, <em>como en una consola</em></span><span data-l="en">Your library, <em>like on a console</em></span></h2>
         <p class="sub" data-b><span data-l="es">Mantén {Menu} y aparece Inicio. Todo lo que ves arriba también funciona aquí.</span><span data-l="en">Hold {Menu} and the home screen appears. Everything shown above works here too.</span></p>
-        <div class="features">
+        <div class="features perch" data-companion="popcorn">
           <article class="card feat"><i data-ic="gamepad"></i><h3><span data-l="es">Steam y Epic</span><span data-l="en">Steam and Epic</span></h3><p><span data-l="es">Tus juegos instalados con su arte oficial de fondo y su tráiler en silencio tras unos segundos.</span><span data-l="en">Your installed games with their official art behind and a silent trailer after a few seconds.</span></p></article>
           <article class="card feat"><i data-ic="restart"></i><h3><span data-l="es">Reanudar</span><span data-l="en">Resume</span></h3><p><span data-l="es">El juego que dejaste abierto va primero y vuelve al frente sin abrir otra copia.</span><span data-l="en">The game you left open comes first and returns to the front without starting another copy.</span></p></article>
           <article class="card feat"><i data-ic="search"></i><h3><span data-l="es">Búsqueda</span><span data-l="en">Search</span></h3><p data-b><span data-l="es">{Y} busca entre cientos de juegos y {LT} / {RT} saltan de letra.</span><span data-l="en">{Y} searches hundreds of games and {LT} / {RT} jump between letters.</span></p></article>
@@ -237,7 +238,7 @@
             <li><i data-ic="check"></i><span data-l="es">La batería del control junto a la hora, y un aviso cuando se está acabando.</span><span data-l="en">The controller's battery next to the clock, and a notice when it runs low.</span></li>
           </ul>
         </div>
-        <div class="demo stage-guide" data-demo="guide" tabindex="0" aria-label="Centro de control de Console UI, en vivo">
+        <div class="demo stage-guide perch" data-companion="pad" data-demo="guide" tabindex="0" aria-label="Centro de control de Console UI, en vivo">
           <div class="tv small">
             <div class="screen game-bg"><iframe data-frame="guide" src="app/guide.html" title="Centro de control" loading="lazy"></iframe></div>
           </div>
@@ -266,7 +267,7 @@
       <div class="wrap">
         <h2><span data-l="es">Cada botón, <em>en su lugar</em></span><span data-l="en">Every button, <em>in its place</em></span></h2>
         <p class="sub"><span data-l="es">El mismo control hace lo justo en cada momento. Elige dónde estás y mira qué hace cada botón.</span><span data-l="en">The same controller does the right thing at each moment. Pick where you are and see what each button does.</span></p>
-        <div class="card pad-map" data-pad-map>
+        <div class="card pad-map perch" data-companion="wrench" data-pad-map>
           <div class="seg wide" role="tablist" data-pad-modes>
             <button type="button" data-mode="cursor" class="on"><i data-ic="pointer"></i><span data-l="es">Escritorio</span><span data-l="en">Desktop</span></button>
             <button type="button" data-mode="keyboard"><i data-ic="keyboard"></i><span data-l="es">Teclado</span><span data-l="en">Keyboard</span></button>
@@ -291,7 +292,7 @@
       <div class="wrap">
         <h2><span data-l="es">Se adapta <em>a quien lo usa</em></span><span data-l="en">It adapts <em>to whoever uses it</em></span></h2>
         <p class="sub"><span data-l="es">Cada opción de Ajustes se explica sola y las del puntero y los botones muestran una animación de lo que cambian. Prueba estas, cambian las pantallas de esta página.</span><span data-l="en">Every option in Settings explains itself, and the pointer and button options show an animation of what they change. Try these, they change the screens on this page.</span></p>
-        <div class="tweaks">
+        <div class="tweaks perch" data-companion="roller">
           <article class="card tweak">
             <h3><span data-l="es">Color principal</span><span data-l="en">Main colour</span></h3>
             <div class="accents" data-accents></div>
@@ -313,10 +314,11 @@
             <button type="button" class="switch" role="switch" aria-checked="false" data-pref-switch="thick_focus"><span></span></button>
           </article>
         </div>
-        <div class="features three">
+        <div class="features three four">
           <article class="card feat"><i data-ic="settings"></i><h3><span data-l="es">Ajustes con palabras de todos los días</span><span data-l="en">Settings in everyday words</span></h3><p><span data-l="es">Velocidad del puntero, ayuda para apuntar, cuánto ignorar los movimientos pequeños o cuánto mantener un botón, con deslizadores que se detienen en los valores habituales.</span><span data-l="en">Pointer speed, aiming help, how much small movements are ignored or how long a button is held, with sliders that rest on the usual values.</span></p></article>
           <article class="card feat"><i data-ic="hand"></i><h3><span data-l="es">Con una mano</span><span data-l="en">With one hand</span></h3><p><span data-l="es">Distribuciones para la mano izquierda o la derecha, también en Inicio y el teclado. Cambios así piden confirmar y se deshacen solos en 10 segundos.</span><span data-l="en">Layouts for the left or the right hand, on the home screen and the keyboard too. Changes like these ask to keep them and undo themselves after 10 seconds.</span></p></article>
           <article class="card feat"><i data-ic="school"></i><h3><span data-l="es">Una práctica al empezar</span><span data-l="en">A short practice to start</span></h3><p><span data-l="es">La primera vez practicas apuntar, escribir y abrir Inicio, y ajustas el puntero a tu gusto. Se puede repetir desde Ajustes.</span><span data-l="en">The first time you practise pointing, typing and opening the home screen, and tune the pointer to your liking. You can repeat it from Settings.</span></p></article>
+          <article class="card feat"><i data-ic="robot"></i><h3><span data-l="es">Un compañero en Inicio</span><span data-l="en">A companion at home</span></h3><p><span data-l="es">Un robot 3D, en vinilo o tejido, que vive sobre tus tarjetas, reacciona a lo que haces y sigue tu color. Lo eliges en Personalizar.</span><span data-l="en">A 3D robot, in vinyl or knit, that lives on your cards, reacts to what you do and follows your colour. You choose it in Customize.</span></p></article>
         </div>
       </div>
     </section>
@@ -326,7 +328,7 @@
       <div class="wrap">
         <h2><span data-l="es">Tu PC sigue <em>siendo tuya</em></span><span data-l="en">Your PC stays <em>yours</em></span></h2>
         <p class="sub"><span data-l="es">Funciona sin cuenta, sin permisos de administrador y sin enviar lo que escribes a ningún lado.</span><span data-l="en">It works without an account, without administrator rights and without sending what you type anywhere.</span></p>
-        <div class="features four">
+        <div class="features four perch" data-companion="shield">
           <article class="card feat"><i data-ic="lock"></i><h3><span data-l="es">Palabras cifradas</span><span data-l="en">Encrypted words</span></h3><p><span data-l="es">Lo que el teclado aprende se guarda cifrado con tu cuenta de Windows, y nunca en campos de contraseña, consolas o escritorios remotos.</span><span data-l="en">What the keyboard learns is stored encrypted with your Windows account, and never from password fields, consoles or remote desktops.</span></p></article>
           <article class="card feat"><i data-ic="cloud-off"></i><h3><span data-l="es">Internet solo si quieres</span><span data-l="en">Internet only if you want</span></h3><p><span data-l="es">Carátulas y letras mandan solo el título y el artista de la canción, y se apagan con una opción.</span><span data-l="en">Covers and lyrics send only the song's title and artist, and one option turns them off.</span></p></article>
           <article class="card feat"><i data-ic="shield"></i><h3><span data-l="es">Sin permisos de más</span><span data-l="en">No extra rights</span></h3><p data-b><span data-l="es">Se instala para tu usuario. Si una ventana de administrador bloquea el control, te avisa y {B} te devuelve al escritorio.</span><span data-l="en">It installs for your user only. If an administrator window blocks the controller, it tells you and {B} takes you back.</span></p></article>
@@ -340,7 +342,7 @@
       <div class="wrap">
         <h2><span data-l="es">Listo en <em>un minuto</em></span><span data-l="en">Ready in <em>a minute</em></span></h2>
         <p class="sub"><span data-l="es">Un instalador para tu usuario, en español o inglés según tu Windows.</span><span data-l="en">One installer for your user, in Spanish or English following Windows.</span></p>
-        <div class="install">
+        <div class="install perch" data-companion="package">
           <ol class="steps">
             <li class="card step"><span class="num">1</span><h3><span data-l="es">Descarga el instalador</span><span data-l="en">Download the installer</span></h3><p><span data-l="es">Desde la última versión en GitHub.</span><span data-l="en">From the latest release on GitHub.</span></p></li>
             <li class="card step"><span class="num">2</span><h3><span data-l="es">Instálalo</span><span data-l="en">Install it</span></h3><p><span data-l="es">Sin administrador. Si no tienes HidHide, una casilla lo ofrece y comprueba su firma.</span><span data-l="en">No administrator needed. If HidHide is missing, a check box offers it and verifies its signature.</span></p></li>
@@ -393,5 +395,12 @@
   <script src="app/icons.js"></script>
   <script src="app/previews.js"></script>
   <script src="assets/site.js"></script>
+  <script>
+    // The companion, once the page is ready; never on a connection that saves data or
+    // where there is no 3D.
+    addEventListener("load", () => {
+      if (!navigator.connection?.saveData && document.createElement("canvas").getContext("webgl2")) setTimeout(() => import("./assets/companion.js").catch(() => {}), 200);
+    });
+  </script>
 </body>
 </html>
